@@ -14,6 +14,10 @@ export interface KonteksAnalisis {
   aturan?: AturanKataInput[];
   /** ID kanal penulis atau nama yang di-allowlist kreator. */
   penulisAllowlist?: Set<string>;
+  /** ID kanal penulis atau nama yang diblokir kreator: dihapus tanpa memanggil Jev. */
+  penulisBlocklist?: Set<string>;
+  /** Pakai aturan pra-filter bawaan selain aturan kreator. Default true. */
+  pakaiAturanBawaan?: boolean;
   /** Jumlah pelanggaran penulis sebelumnya di kanal ini. */
   pelanggaranSebelumnya?: number;
   varian?: VarianPertanyaan;
@@ -32,17 +36,23 @@ export function teksPenulis(p: PesanMasuk["penulis"]): string {
 }
 
 export async function analisis(
-  pesan: PesanMasuk & { penulisId?: string },
+  pesan: PesanMasuk & { penulisId?: string | null },
   ctx: KonteksAnalisis,
 ): Promise<HasilAnalisis> {
   const teks = normalisasi(pesan.teks);
   const penulis = normalisasi(teksPenulis(pesan.penulis));
-  const pf = prafilter({ teks, penulis, aturan: ctx.aturan });
-  const allow = ctx.penulisAllowlist ?? new Set<string>();
-  const penulisDiAllowlist =
-    (pesan.penulisId !== undefined && allow.has(pesan.penulisId)) ||
-    allow.has(pesan.penulis.namaTampilan) ||
-    (pesan.penulis.handle != null && allow.has(pesan.penulis.handle));
+  const pf = prafilter({ teks, penulis, aturan: ctx.aturan, pakaiBawaan: ctx.pakaiAturanBawaan });
+  const cocokPenulis = (daftar: Set<string> | undefined): boolean =>
+    daftar !== undefined &&
+    ((pesan.penulisId != null && daftar.has(pesan.penulisId)) ||
+      daftar.has(pesan.penulis.namaTampilan) ||
+      (pesan.penulis.handle != null && daftar.has(pesan.penulis.handle)));
+  const penulisDiAllowlist = cocokPenulis(ctx.penulisAllowlist);
+  const penulisDiblokir = !penulisDiAllowlist && cocokPenulis(ctx.penulisBlocklist);
+  if (penulisDiblokir) {
+    pf.kenaBlocklist = true;
+    pf.tanda.push({ label: "penulis_diblokir", jenis: "blocklist", target: "penulis", bobot: "kuat", cuplikan: pesan.penulis.namaTampilan });
+  }
 
   // Jev tidak dipanggil bila penulis di-allowlist atau pesan kena blocklist kreator (hemat biaya).
   const skor =

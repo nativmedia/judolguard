@@ -2,6 +2,20 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-16 — Fase 2 (bagian 1): database, paket YouTube, worker
+
+### Ditambahkan
+- `supabase/migrations/20261216000000_awal.sql`: skema lengkap (profil, channel, rahasia channel, pengaturan, aturan kata/penulis, video, thread, pesan, keputusan, log keputusan, pelanggaran penulis, kuota harian, ledger kuota, pemakaian Jev, log error), view `statistik_harian`, fungsi `ajukan_aksi` (Setujui/Hapus/Hapus+Ban/Pulihkan/Ban dari web), dan RLS per kreator.
+- `packages/db`: tipe baris, label bahasa Indonesia, konversi pengaturan ke kebijakan, dan tes RLS terhadap Postgres sungguhan.
+- `packages/youtube`: klien YouTube Data API v3 (zod untuk respons, retry, refresh token sekali saat 401), OAuth (URL otorisasi, tukar kode, segarkan, cabut), enkripsi refresh token AES-256-GCM, pemetaan galat YouTube ke kategori, dan pencatat kuota berprioritas.
+- `apps/worker`: pg-boss, pemindaian komentar + balasan, analisis (Jev) dengan konkurensi terbatas, eksekusi aksi moderasi 50 ID per panggilan, auto-ban, penanganan token dicabut/izin hilang/kuota habis, logger yang menyamarkan rahasia.
+- `packages/core/analisis.ts`: blocklist/allowlist penulis dan saklar aturan bawaan.
+- CI: layanan Postgres 16 untuk tes integrasi (`TEST_DATABASE_URL`).
+- Dokumen keputusan: [0002 koneksi channel lewat OAuth terpisah](docs/keputusan/0002-hubungkan-channel-oauth-terpisah.md), [0003 pencatat kuota dan prioritas](docs/keputusan/0003-pencatat-kuota-dan-prioritas.md), [0004 strategi pemindaian komentar](docs/keputusan/0004-pemindaian-komentar.md).
+
+### Tes
+- 130 tes lulus (17 di antaranya butuh Postgres: RLS dan repo worker).
+
 ## 2026-12-16 — Keputusan status hapus komentar
 
 ### Diubah
