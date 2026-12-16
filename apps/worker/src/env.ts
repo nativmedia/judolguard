@@ -1,22 +1,27 @@
 import { z } from "zod";
 
-/** Penanda kata sandi pada connection string yang disalin apa adanya dari tombol Connect di Supabase. */
-export const PENANDA_SANDI = "[YOUR-PASSWORD]";
+/**
+ * Penanda kata sandi pada connection string yang disalin apa adanya dari tombol Connect di Supabase.
+ * Dashboard pernah memakai "[YOUR-PASSWORD]" dan kini "[YOUR-DATABASE-PASSWORD]" (dilihat 16 Des 2026).
+ */
+export const PENANDA_SANDI = ["[YOUR-DATABASE-PASSWORD]", "[YOUR-PASSWORD]"] as const;
+
+const adaPenanda = (url: string): boolean => PENANDA_SANDI.some((p) => url.includes(p));
 
 /**
- * Lengkapi DATABASE_URL: bila masih memuat "[YOUR-PASSWORD]", ganti dengan SUPABASE_DB_PASSWORD
+ * Lengkapi DATABASE_URL: bila masih memuat penanda kata sandi, ganti dengan SUPABASE_DB_PASSWORD
  * (di-encode agar karakter khusus aman). Kreator cukup menempel connection string dan kata sandi
  * di dua baris terpisah, tanpa menyunting URL.
  */
 export function lengkapiDatabaseUrl(url: string, sandi: string | undefined): string {
-  if (!url.includes(PENANDA_SANDI)) return url;
-  if (!sandi) return url;
-  return url.split(PENANDA_SANDI).join(encodeURIComponent(sandi));
+  if (!sandi || !adaPenanda(url)) return url;
+  const aman = encodeURIComponent(sandi);
+  return PENANDA_SANDI.reduce((u, p) => u.split(p).join(aman), url);
 }
 
 /** Masalah pada DATABASE_URL yang sudah dilengkapi, atau null bila tampak benar. Tidak pernah memuat nilainya. */
 export function masalahDatabaseUrl(url: string): string | null {
-  if (url.includes(PENANDA_SANDI)) return "masih memuat [YOUR-PASSWORD]: isi SUPABASE_DB_PASSWORD";
+  if (adaPenanda(url)) return "masih memuat penanda kata sandi [YOUR-...-PASSWORD]: isi SUPABASE_DB_PASSWORD";
   let u: URL;
   try {
     u = new URL(url);
@@ -35,7 +40,7 @@ const EnvSchema = z.object({
    * hanya IPv4. Bukan pooler transaction mode (6543): LISTEN dan pg-boss membutuhkan sesi.
    */
   DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi"),
-  /** Opsional: kata sandi database untuk mengganti [YOUR-PASSWORD] di DATABASE_URL. */
+  /** Opsional: kata sandi database untuk mengganti penanda [YOUR-DATABASE-PASSWORD] / [YOUR-PASSWORD] di DATABASE_URL. */
   SUPABASE_DB_PASSWORD: z.string().optional(),
   OPENCODE_API_KEY: z.string().min(1, "OPENCODE_API_KEY wajib diisi"),
   JEV_BASE_URL: z.string().url().optional(),

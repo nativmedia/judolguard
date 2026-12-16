@@ -66,7 +66,7 @@ Semua nilai rahasia diisi di `.env` di root repo (salin dari `.env.example`). We
 2. Jalankan kedua migrasi berurutan di SQL Editor (atau `supabase db push`): `20261216000000_awal.sql`, lalu `20261216010000_cek_video.sql`.
 3. Authentication > Sign In / Providers > Google: aktifkan, isi Client ID dan Client Secret dari langkah 2.
 4. Authentication > URL Configuration: Site URL = `APP_URL`, dan tambahkan `<APP_URL>/**` ke Redirect URLs (untuk lokal: `http://localhost:3000/**`; mencakup `/auth/callback?lanjut=…`).
-5. `DATABASE_URL` untuk worker: Connect > **Session pooler** (port 5432). Koneksi langsung `db.<ref>.supabase.co` hanya IPv6 sehingga gagal di kebanyakan jaringan rumahan, dan Transaction pooler (6543) tidak mendukung LISTEN dan pg-boss. URI boleh ditempel apa adanya dengan `[YOUR-PASSWORD]` bila `SUPABASE_DB_PASSWORD` diisi.
+5. `DATABASE_URL` untuk worker: Connect > **Session pooler** (port 5432). Koneksi langsung `db.<ref>.supabase.co` hanya IPv6 sehingga gagal di kebanyakan jaringan rumahan, dan Transaction pooler (6543) tidak mendukung LISTEN dan pg-boss. URI boleh ditempel apa adanya dengan penanda `[YOUR-DATABASE-PASSWORD]` (dashboard lama: `[YOUR-PASSWORD]`) bila `SUPABASE_DB_PASSWORD` diisi.
 
 ### 2. Google Cloud
 1. Buat project, aktifkan **YouTube Data API v3**. Bila lupa, YouTube menjawab `accessNotConfigured` dan JudolGuard menampilkan petunjuk mengaktifkannya.

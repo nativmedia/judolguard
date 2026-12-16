@@ -47,6 +47,14 @@ describe("env worker: DATABASE_URL", () => {
     expect(decodeURIComponent(new URL(url).password)).toBe(SANDI_DB);
   });
 
+  it("mengenali penanda baru [YOUR-DATABASE-PASSWORD] dari dashboard Supabase", () => {
+    const baru = URL_POOLER.replace("[YOUR-PASSWORD]", "[YOUR-DATABASE-PASSWORD]");
+    expect(masalahDatabaseUrl(baru)).toMatch(/SUPABASE_DB_PASSWORD/);
+    const url = lengkapiDatabaseUrl(baru, SANDI_DB);
+    expect(decodeURIComponent(new URL(url).password)).toBe(SANDI_DB);
+    expect(masalahDatabaseUrl(url)).toBeNull();
+  });
+
   it("membiarkan URL yang sudah berisi sandi", () => {
     const url = "postgresql://u:p@h:5432/db";
     expect(lengkapiDatabaseUrl(url, "lain")).toBe(url);

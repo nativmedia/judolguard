@@ -6,7 +6,7 @@ Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
 ### Ditambahkan
 - `pnpm cek:env`: memeriksa `.env` sebelum mode sungguhan. Format setiap variabel, lalu koneksi ke database, Secret key Supabase, login Google di Supabase, Client ID/secret Google, dan Jev. Hanya nama variabel dan petunjuk yang dicetak, tidak pernah nilainya. `--offline` untuk cek format saja.
-- `SUPABASE_DB_PASSWORD`: URI Session pooler dari Supabase boleh ditempel apa adanya dengan `[YOUR-PASSWORD]`. Worker menggantinya dengan kata sandi yang sudah di-encode.
+- `SUPABASE_DB_PASSWORD`: URI Session pooler dari Supabase boleh ditempel apa adanya dengan penanda `[YOUR-DATABASE-PASSWORD]` (dashboard saat ini) atau `[YOUR-PASSWORD]` (dashboard lama). Worker menggantinya dengan kata sandi yang sudah di-encode.
 - Panduan klik demi klik untuk kreator: [panduan-mode-sungguhan.md](docs/panduan-mode-sungguhan.md).
 - Dokumen: [0008 mode sungguhan di komputer kreator](docs/keputusan/0008-mode-sungguhan-lokal.md).
 

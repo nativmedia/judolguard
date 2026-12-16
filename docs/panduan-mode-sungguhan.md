@@ -46,7 +46,7 @@ Buka project **JudolGuard** di <https://supabase.com/dashboard/project/ybnqfoleh
    - **Redirect URLs**: klik **Add URL**, isi `http://localhost:3000/**`, klik **Save URLs**.
 3. **Secret key.** Buka <https://supabase.com/dashboard/project/ybnqfolehyebrafefdbe/settings/api-keys>. Di bagian **Secret keys**, salin kunci yang diawali `sb_secret_`. Bila belum ada, klik **Add new secret key** dulu. Jangan tertukar dengan Publishable key (`sb_publishable_`).
 4. **Kata sandi database.** Buka <https://supabase.com/dashboard/project/ybnqfolehyebrafefdbe/database/settings>, klik **Reset database password**, klik **Generate a password**, salin kata sandinya, lalu klik **Reset password**.
-5. **Alamat database.** Kembali ke halaman utama project, klik tombol **Connect** di bagian atas. Pilih tab **Connection String**, ubah **Method** menjadi **Session pooler**, lalu salin alamat yang diawali `postgresql://postgres.ybnqfolehyebrafefdbe:[YOUR-PASSWORD]@`. Biarkan tulisan `[YOUR-PASSWORD]` apa adanya.
+5. **Alamat database.** Klik tombol **Connect** di bagian atas, pilih kotak **Direct (Connection string)**, lalu di **Connection Method** pilih **Session pooler**. Salin alamat yang diawali `postgresql://postgres.ybnqfolehyebrafefdbe:[YOUR-DATABASE-PASSWORD]@`. Biarkan tulisan `[YOUR-DATABASE-PASSWORD]` apa adanya.
 
 ## Bagian 3. Isi file `.env`
 
@@ -59,7 +59,7 @@ Isi baris kosong di bagian `ISI BAGIAN INI`. Tempel nilainya langsung setelah ta
 | `GOOGLE_CLIENT_ID=` | Client ID dari Bagian 1 langkah 7 (diakhiri `.apps.googleusercontent.com`) |
 | `GOOGLE_CLIENT_SECRET=` | Client secret dari Bagian 1 langkah 7 (diawali `GOCSPX-`) |
 | `SUPABASE_SERVICE_ROLE_KEY=` | Secret key dari Bagian 2 langkah 3 (diawali `sb_secret_`) |
-| `DATABASE_URL=` | Alamat Session pooler dari Bagian 2 langkah 5, masih berisi `[YOUR-PASSWORD]` |
+| `DATABASE_URL=` | Alamat Session pooler dari Bagian 2 langkah 5, masih berisi `[YOUR-DATABASE-PASSWORD]` |
 | `SUPABASE_DB_PASSWORD=` | Kata sandi database dari Bagian 2 langkah 4 |
 | `OPENCODE_API_KEY=` | Hanya bila baris ini ada di bagian atas dan masih kosong: API key OpenCode Go Anda |
 
@@ -71,7 +71,7 @@ Contoh bentuknya (nilai di sini palsu):
 GOOGLE_CLIENT_ID=123456789012-abcdefg.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxx
 SUPABASE_SERVICE_ROLE_KEY=sb_secret_xxxxxxxxxxxxxxxx
-DATABASE_URL=postgresql://postgres.ybnqfolehyebrafefdbe:[YOUR-PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres
+DATABASE_URL=postgresql://postgres.ybnqfolehyebrafefdbe:[YOUR-DATABASE-PASSWORD]@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres
 SUPABASE_DB_PASSWORD=kata-sandi-dari-supabase
 ```
 
