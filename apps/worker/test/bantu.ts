@@ -16,9 +16,12 @@ import { OPSI_BAWAAN, type DepsWorker } from "../src/deps.js";
 import { logSenyap } from "../src/log.js";
 import type {
   ChannelPindai,
+  HasilPemeriksaan,
+  ItemLaporan,
   KeputusanAntre,
   KeputusanBaru,
   KonteksChannel,
+  PemeriksaanVideo,
   PesanAnalisis,
   PesanBaru,
   Repo,
@@ -62,6 +65,7 @@ export class RepoMemori implements Repo {
   strike = new Map<string, { jumlah: number; banned: boolean }>();
   galat: { channelId: string | null; sumber: string; kode: string | null; pesan: string }[] = [];
   jevUsage = 0;
+  pemeriksaan = new Map<string, PemeriksaanVideo & { status: string; hasil: HasilPemeriksaan | null; item: ItemLaporan[] }>();
 
   tambahChannel(id: string, ytChannelId: string, status: StatusChannel = "active", pengaturan: Partial<BarisPengaturan> = {}) {
     this.channel.set(id, { id, ytChannelId, judul: `Channel ${id}`, status, cursorKomentar: null, lastThreadRecheckAt: null, lastPoll: null });
@@ -213,6 +217,34 @@ export class RepoMemori implements Repo {
   async bersihkanDataLama() {
     return {};
   }
+  /** Bantu tes: seperti minta_periksa_video(). */
+  mintaPeriksa(channelId: string, ytVideoId: string) {
+    const id = randomUUID();
+    this.pemeriksaan.set(id, { id, channelId, ytVideoId, status: "antre", hasil: null, item: [] });
+    return id;
+  }
+  async klaimPemeriksaanVideo(batas: number) {
+    const r = [...this.pemeriksaan.values()].filter((p) => p.status === "antre").slice(0, batas);
+    for (const p of r) p.status = "berjalan";
+    return r.map((p) => ({ id: p.id, channelId: p.channelId, ytVideoId: p.ytVideoId }));
+  }
+  async selesaikanPemeriksaanVideo(id: string, h: HasilPemeriksaan, item: ItemLaporan[]) {
+    const p = this.pemeriksaan.get(id)!;
+    p.status = h.status;
+    p.hasil = { ...h };
+    p.item = [...item];
+  }
+  async ringkasanVideo(channelId: string, ytVideoId: string) {
+    const ids = new Set(this.pesan.filter((x) => x.channelId === channelId && x.ytVideoId === ytVideoId).map((x) => x.id));
+    const k = this.keputusan.filter((x) => ids.has(x.messageId));
+    return {
+      judol: k.filter((x) => x.aksiKebijakan === "hapus" || x.aksiKebijakan === "hapus_ban").length,
+      review: k.filter((x) => x.status === "menunggu_review").length,
+    };
+  }
+  async catatPemakaianJev() {
+    this.jevUsage++;
+  }
   async catatError(channelId: string | null, sumber: string, kode: string | null, pesan: string) {
     this.galat.push({ channelId, sumber, kode, pesan });
   }
@@ -279,6 +311,10 @@ export class YouTubeTiruan {
   /** Galat paksa untuk path tertentu, sekali pakai per entri. */
   galatPaksa: { path: string; status: number; reason: string }[] = [];
   halaman = 2;
+  /** Pemilik video (snippet.channelId) untuk videos.list; bawaan UCkreator. */
+  pemilikVideo = new Map<string, string>();
+  /** Video yang tidak ditemukan (videos.list mengembalikan daftar kosong). */
+  videoTidakAda = new Set<string>();
 
   private snippet(k: KomentarTiruan) {
     return {
@@ -322,7 +358,8 @@ export class YouTubeTiruan {
       return json({ items: this.thread.filter((t) => ids.includes(t.teratas.id)).map((t) => this.keThread(t)) });
     }
     if (path === "commentThreads") {
-      const urut = [...this.thread].sort((a, b) => Date.parse(b.teratas.waktu) - Date.parse(a.teratas.waktu));
+      const sumber = params.videoId ? this.thread.filter((t) => (t.teratas.videoId ?? "vid1") === params.videoId) : this.thread;
+      const urut = [...sumber].sort((a, b) => Date.parse(b.teratas.waktu) - Date.parse(a.teratas.waktu));
       const mulai = params.pageToken ? Number(params.pageToken) : 0;
       const isi = urut.slice(mulai, mulai + this.halaman);
       const lanjut = mulai + this.halaman < urut.length ? String(mulai + this.halaman) : undefined;
@@ -333,7 +370,19 @@ export class YouTubeTiruan {
       return json({ items: (t?.balasan ?? []).map((b) => ({ id: b.id, snippet: this.snippet({ ...b, parentId: params.parentId }) })) });
     }
     if (path === "videos") {
-      return json({ items: params.id!.split(",").map((id) => ({ id, snippet: { title: `Judul ${id}` } })) });
+      return json({
+        items: params
+          .id!.split(",")
+          .filter((id) => !this.videoTidakAda.has(id))
+          .map((id) => ({
+            id,
+            snippet: {
+              title: `Judul ${id}`,
+              channelId: this.pemilikVideo.get(id) ?? "UCkreator",
+              thumbnails: { medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` } },
+            },
+          })),
+      });
     }
     if (path === "comments/setModerationStatus") {
       const ids = params.id!.split(",");

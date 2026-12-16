@@ -347,6 +347,65 @@ export function buatRepoPg(sql: Sql): Repo {
         where id = any(${ids}::uuid[]) and status = 'antre'`;
     },
 
+    async klaimPemeriksaanVideo(batas) {
+      const r = await sql<{ id: string; channel_id: string; yt_video_id: string }[]>`
+        update video_checks set status = 'berjalan', mulai_at = now()
+        where id in (
+          select id from video_checks
+          where status = 'antre' or (status = 'berjalan' and mulai_at < now() - interval '30 minutes')
+          order by created_at
+          limit ${batas}
+          for update skip locked
+        )
+        returning id, channel_id, yt_video_id`;
+      return r.map((x) => ({ id: x.id, channelId: x.channel_id, ytVideoId: x.yt_video_id }));
+    },
+
+    async selesaikanPemeriksaanVideo(id, h, item) {
+      await sql.begin(async (tx) => {
+        const [c] = await tx<{ channel_id: string }[]>`
+          update video_checks set
+            status = ${h.status}, milik_sendiri = ${h.milikSendiri}, judul_video = ${h.judulVideo},
+            thumbnail_url = ${h.thumbnailUrl}, komentar_dibaca = ${h.komentarDibaca},
+            komentar_baru = ${h.komentarBaru}, terpotong = ${h.terpotong}, judol = ${h.judol},
+            review = ${h.review}, galat = ${h.galat}, selesai_at = now()
+          where id = ${id}
+          returning channel_id`;
+        if (!c || item.length === 0) return;
+        const baris = item.map((x) => ({
+          check_id: id,
+          channel_id: c.channel_id,
+          yt_comment_id: x.ytCommentId,
+          yt_parent_id: x.ytParentId,
+          author_nama: x.authorNama,
+          author_handle: x.authorHandle,
+          teks: x.teks,
+          published_at: x.publishedAt,
+          hasil: x.hasil,
+          promosi: x.promosi,
+          alasan: x.alasan,
+        }));
+        await tx`insert into video_check_items ${tx(baris)} on conflict (check_id, yt_comment_id) do nothing`;
+      });
+    },
+
+    async ringkasanVideo(channelId, ytVideoId) {
+      const [r] = await sql<{ judol: number; review: number }[]>`
+        select
+          (count(*) filter (where d.aksi_kebijakan in ('hapus', 'hapus_ban')))::int as judol,
+          (count(*) filter (where d.status = 'menunggu_review'))::int as review
+        from decisions d
+        join messages m on m.id = d.message_id
+        where d.channel_id = ${channelId} and m.yt_video_id = ${ytVideoId}`;
+      return { judol: r?.judol ?? 0, review: r?.review ?? 0 };
+    },
+
+    async catatPemakaianJev(channelId, u) {
+      await sql`
+        insert into jev_usage (channel_id, model, input_tokens, output_tokens)
+        values (${channelId}, ${u.model}, ${u.inputTokens}, ${u.outputTokens})`;
+    },
+
     async bersihkanDataLama() {
       const [r] = await sql<{ hasil: Record<string, number> }[]>`select public.bersihkan_data_kedaluwarsa() as hasil`;
       return r?.hasil ?? {};

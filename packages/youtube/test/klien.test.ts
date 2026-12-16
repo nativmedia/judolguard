@@ -103,6 +103,44 @@ describe("klien YouTube", () => {
     await expect(yt.aturStatusModerasi(Array.from({ length: 51 }, (_, i) => `k${i}`), "heldForReview")).rejects.toThrow(/50/);
   });
 
+  it("daftarThreadVideo: filter videoId, 1 unit, halaman berikutnya", async () => {
+    const { yt, f, simpan } = siapkan([
+      jsonRes(200, {
+        nextPageToken: "hal2",
+        items: [{ id: "t1", snippet: { videoId: "abcdefghijk", totalReplyCount: 0, topLevelComment: komentar("t1") } }],
+      }),
+    ]);
+    const r = await yt.daftarThreadVideo({ videoId: "abcdefghijk", pageToken: "hal1" });
+    const u = new URL(String(f.mock.calls[0]![0]));
+    expect(u.pathname).toBe("/youtube/v3/commentThreads");
+    expect(u.searchParams.get("videoId")).toBe("abcdefghijk");
+    expect(u.searchParams.get("allThreadsRelatedToChannelId")).toBeNull();
+    expect(u.searchParams.get("pageToken")).toBe("hal1");
+    expect(u.searchParams.get("maxResults")).toBe("100");
+    expect(r.nextPageToken).toBe("hal2");
+    expect(r.thread[0]!.teratas.id).toBe("t1");
+    expect(simpan.entri.map((e) => [e.method, e.unit])).toEqual([["commentThreads.list", 1]]);
+  });
+
+  it("daftarVideo: membawa channel pemilik dan gambar kecil", async () => {
+    const { yt } = siapkan([
+      jsonRes(200, {
+        items: [
+          {
+            id: "abcdefghijk",
+            snippet: {
+              title: "Resep",
+              channelId: "UCkreator",
+              thumbnails: { default: { url: "https://i.ytimg.com/d.jpg" }, medium: { url: "https://i.ytimg.com/m.jpg" } },
+            },
+          },
+        ],
+      }),
+    ]);
+    const [v] = await yt.daftarVideo(["abcdefghijk"]);
+    expect(v).toEqual({ id: "abcdefghijk", judul: "Resep", publishedAt: null, channelId: "UCkreator", thumbnailUrl: "https://i.ytimg.com/m.jpg" });
+  });
+
   it("memulihkan (published) memakai prioritas pemulihan", async () => {
     const { yt, simpan } = siapkan([new Response(null, { status: 204 })]);
     await yt.aturStatusModerasi(["a"], "published");

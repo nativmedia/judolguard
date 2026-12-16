@@ -1,7 +1,15 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BarisAturanKata, BarisAturanPenulis, BarisPengaturan, BarisStatistikHarian } from "@judolguard/db";
-import type { ChannelRingkas, HalamanKeputusan, ItemKeputusan, StatHari, SumberData } from "./tipe";
+import type {
+  ChannelRingkas,
+  HalamanKeputusan,
+  ItemKeputusan,
+  ItemLaporanVideo,
+  Pemeriksaan,
+  StatHari,
+  SumberData,
+} from "./tipe";
 
 const KOLOM_KEPUTUSAN = `id, created_at, status, status_yt, aksi, aksi_kebijakan, mode, alasan, promosi, membahas,
   kategori, error, ban_penulis,
@@ -33,6 +41,45 @@ interface BarisKeputusanGabung {
     author_channel_id: string | null;
     author_avatar_url: string | null;
     published_at: string | null;
+  };
+}
+
+const KOLOM_PEMERIKSAAN = `id, yt_video_id, status, milik_sendiri, judul_video, thumbnail_url, komentar_dibaca,
+  komentar_baru, terpotong, judol, review, galat, created_at, selesai_at`;
+
+interface BarisPemeriksaan {
+  id: string;
+  yt_video_id: string;
+  status: Pemeriksaan["status"];
+  milik_sendiri: boolean | null;
+  judul_video: string | null;
+  thumbnail_url: string | null;
+  komentar_dibaca: number;
+  komentar_baru: number;
+  terpotong: boolean;
+  judol: number;
+  review: number;
+  galat: string | null;
+  created_at: string;
+  selesai_at: string | null;
+}
+
+function kePemeriksaan(b: BarisPemeriksaan): Pemeriksaan {
+  return {
+    id: b.id,
+    ytVideoId: b.yt_video_id,
+    status: b.status,
+    milikSendiri: b.milik_sendiri,
+    judulVideo: b.judul_video,
+    thumbnailUrl: b.thumbnail_url,
+    komentarDibaca: b.komentar_dibaca,
+    komentarBaru: b.komentar_baru,
+    terpotong: b.terpotong,
+    judol: b.judol,
+    review: b.review,
+    galat: b.galat,
+    createdAt: b.created_at,
+    selesaiAt: b.selesai_at,
   };
 }
 
@@ -137,12 +184,14 @@ export function sumberSupabase(sb: SupabaseClient): SumberData {
       );
     },
 
-    async keputusan(channelId, { filter, halaman, perHalaman }) {
+    async keputusan(channelId, { filter, halaman, perHalaman, video }) {
       let q = sb
         .from("decisions")
         .select(KOLOM_KEPUTUSAN, { count: "exact" })
         .eq("channel_id", channelId)
         .order("created_at", { ascending: false });
+      // Saringan pada tabel yang di-embed (messages!inner) ikut menyaring baris keputusan.
+      if (video) q = q.eq("pesan.yt_video_id", video);
       switch (filter) {
         case "disembunyikan":
           q = q.in("status_yt", ["heldForReview", "rejected"]);
@@ -203,6 +252,62 @@ export function sumberSupabase(sb: SupabaseClient): SumberData {
         .order("created_at", { ascending: false });
       if (error) galat("daftar penulis", error);
       return (data ?? []) as BarisAturanPenulis[];
+    },
+
+    async daftarPemeriksaan(channelId, batas) {
+      const { data, error } = await sb
+        .from("video_checks")
+        .select(KOLOM_PEMERIKSAAN)
+        .eq("channel_id", channelId)
+        .order("created_at", { ascending: false })
+        .limit(batas);
+      if (error) galat("riwayat cek video", error);
+      return ((data ?? []) as BarisPemeriksaan[]).map(kePemeriksaan);
+    },
+
+    async pemeriksaan(channelId, id) {
+      const { data, error } = await sb
+        .from("video_checks")
+        .select(KOLOM_PEMERIKSAAN)
+        .eq("channel_id", channelId)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) galat("hasil cek video", error);
+      return data ? kePemeriksaan(data as BarisPemeriksaan) : null;
+    },
+
+    async laporanVideo(channelId, checkId) {
+      const { data, error } = await sb
+        .from("video_check_items")
+        .select("yt_comment_id, yt_parent_id, author_nama, author_handle, teks, published_at, hasil, promosi, alasan")
+        .eq("channel_id", channelId)
+        .eq("check_id", checkId)
+        .order("id");
+      if (error) galat("laporan video", error);
+      return (data ?? []).map(
+        (b): ItemLaporanVideo => ({
+          ytCommentId: b.yt_comment_id,
+          ytParentId: b.yt_parent_id,
+          penulisNama: b.author_nama,
+          penulisHandle: b.author_handle,
+          teks: b.teks,
+          publishedAt: b.published_at,
+          hasil: b.hasil,
+          promosi: b.promosi,
+          alasan: b.alasan ?? [],
+        }),
+      );
+    },
+
+    async judulVideo(channelId, ytVideoId) {
+      const { data, error } = await sb
+        .from("videos")
+        .select("judul")
+        .eq("channel_id", channelId)
+        .eq("yt_video_id", ytVideoId)
+        .maybeSingle();
+      if (error) galat("video", error);
+      return (data?.judul as string | undefined) ?? null;
     },
   };
 }

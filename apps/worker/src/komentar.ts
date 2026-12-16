@@ -36,7 +36,7 @@ function keWaktu(s: string | null): number {
   return s ? Date.parse(s) : 0;
 }
 
-function kePesanBaru(channel: ChannelPindai, k: KomentarYT): PesanBaru | null {
+export function kePesanBaru(channel: ChannelPindai, k: KomentarYT): PesanBaru | null {
   if (!k.teks.trim()) return null;
   // Jangan pernah memoderasi komentar pemilik channel.
   if (k.penulisChannelId && k.penulisChannelId === channel.ytChannelId) return null;
@@ -150,7 +150,7 @@ export async function pindaiKomentar(deps: DepsWorker, channelId: string): Promi
   return hasil;
 }
 
-async function ambilBalasan(deps: DepsWorker, channelId: string, parentId: string): Promise<KomentarYT[]> {
+export async function ambilBalasan(deps: DepsWorker, channelId: string, parentId: string): Promise<KomentarYT[]> {
   const yt = deps.youtube(channelId);
   const semua: KomentarYT[] = [];
   let pageToken: string | undefined;

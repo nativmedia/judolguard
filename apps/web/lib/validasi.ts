@@ -95,6 +95,61 @@ export const AturanPenulisSchema = z.object({
   catatan: z.string().trim().max(200).optional(),
 });
 
+/** ID video YouTube: 11 karakter huruf, angka, "-" atau "_". */
+export const POLA_ID_VIDEO = /^[A-Za-z0-9_-]{11}$/;
+
+const HOST_YOUTUBE = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+]);
+
+/**
+ * Ambil ID video dari tautan YouTube atau ID mentah. Mendukung youtube.com/watch?v=,
+ * youtu.be/, /shorts/, /live/, /embed/, /v/ (juga m.youtube.com dan tanpa "https://").
+ * Selain itu null.
+ */
+export function uraiVideoId(masukan: string): string | null {
+  const t = masukan.trim();
+  if (POLA_ID_VIDEO.test(t)) return t;
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase();
+  let id: string | null | undefined;
+  if (host === "youtu.be" || host === "www.youtu.be") {
+    id = url.pathname.split("/")[1];
+  } else if (HOST_YOUTUBE.has(host)) {
+    if (url.pathname === "/watch" || url.pathname === "/watch/") id = url.searchParams.get("v");
+    else id = /^\/(?:shorts|live|embed|v)\/([^/]+)/.exec(url.pathname)?.[1];
+  }
+  return id && POLA_ID_VIDEO.test(id) ? id : null;
+}
+
+export const TautanVideoSchema = z
+  .string()
+  .trim()
+  .min(1, "Tempel tautan video YouTube")
+  .max(300, "Tautan terlalu panjang")
+  .transform((t, ctx) => {
+    const id = uraiVideoId(t);
+    if (!id) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Tautan tidak dikenali. Contoh: https://www.youtube.com/watch?v=XXXXXXXXXXX atau https://youtu.be/XXXXXXXXXXX",
+      });
+      return z.NEVER;
+    }
+    return id;
+  });
+
 /** Jalur lanjutan setelah login: hanya jalur relatif di aplikasi ini. */
 export function jalurAman(lanjut: string | null | undefined, cadangan = "/dasbor"): string {
   if (!lanjut || !lanjut.startsWith("/") || lanjut.startsWith("//") || lanjut.startsWith("/\\")) return cadangan;

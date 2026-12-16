@@ -16,6 +16,7 @@ import {
   AturanPenulisSchema,
   OnboardingSchema,
   PengaturanSchema,
+  TautanVideoSchema,
   UuidSchema,
   jalurAman,
   uraiPenulis,
@@ -28,7 +29,7 @@ function pesanZod(e: { issues: { message: string }[] }): string {
 }
 
 function segarkanHalaman() {
-  for (const p of ["/dasbor", "/aksi", "/review", "/pengaturan"]) revalidatePath(p);
+  for (const p of ["/dasbor", "/aksi", "/review", "/pengaturan", "/cek-video"]) revalidatePath(p);
 }
 
 // ---------------------------------------------------------------- login
@@ -233,4 +234,28 @@ export async function hapusAturanPenulis(ruleId: string): Promise<HasilAksi> {
   if (error) return { ok: false, pesan: "Gagal menghapus penulis." };
   revalidatePath("/pengaturan");
   return { ok: true, pesan: "Penulis dihapus dari daftar." };
+}
+
+// ---------------------------------------------------------------- cek video
+
+const PESAN_CEK_VIDEO: Record<string, string> = {
+  "42501": "Channel tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+  "22023": "ID video tidak valid.",
+  "55000": "Channel perlu dihubungkan ulang dulu. Buka halaman Pengaturan.",
+  "23505": "Video ini sedang diperiksa. Hasilnya muncul sebentar lagi.",
+  "54000": "Batas 20 pemeriksaan video per 24 jam sudah tercapai. Coba lagi besok.",
+};
+
+/** Minta worker memeriksa semua komentar satu video. Kepemilikan dan batas harian diperiksa di database. */
+export async function mintaPeriksaVideo(channelId: string, tautan: string): Promise<HasilAksi> {
+  const id = UuidSchema.safeParse(channelId);
+  const video = TautanVideoSchema.safeParse(tautan);
+  if (!id.success) return { ok: false, pesan: "Channel tidak valid" };
+  if (!video.success) return { ok: false, pesan: pesanZod(video.error) };
+  if (modeDemo()) return { ok: false, pesan: "Mode demo: video tidak benar-benar diperiksa. Lihat contoh hasil di bawah." };
+  const sb = await buatSupabaseServer();
+  const { error } = await sb.rpc("minta_periksa_video", { p_channel: id.data, p_video: video.data });
+  if (error) return { ok: false, pesan: PESAN_CEK_VIDEO[error.code ?? ""] ?? "Gagal meminta pemeriksaan. Coba lagi." };
+  revalidatePath("/cek-video");
+  return { ok: true, pesan: "Video masuk antrean. Hasilnya muncul di bawah dalam 1–2 menit." };
 }

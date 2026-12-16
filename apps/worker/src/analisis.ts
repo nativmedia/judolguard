@@ -18,7 +18,7 @@ export interface HasilAnalisisBatch {
   gagal: number;
 }
 
-interface KonteksSiap {
+export interface KonteksSiap {
   pengaturan: PengaturanKebijakan;
   aktif: boolean;
   aturan: ReturnType<typeof keAturanKata>[];
@@ -27,7 +27,7 @@ interface KonteksSiap {
   pakaiBawaan: boolean;
 }
 
-function siapkan(k: KonteksChannel): KonteksSiap {
+export function siapkan(k: KonteksChannel): KonteksSiap {
   return {
     pengaturan: keKebijakan(k.pengaturan),
     aktif: k.pengaturan.aktif,
@@ -39,7 +39,7 @@ function siapkan(k: KonteksChannel): KonteksSiap {
 }
 
 /** Jalankan fn untuk tiap item dengan konkurensi terbatas. */
-async function denganKonkurensi<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
+export async function denganKonkurensi<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
   let i = 0;
   const pekerja = Array.from({ length: Math.min(n, items.length) }, async () => {
     while (i < items.length) {

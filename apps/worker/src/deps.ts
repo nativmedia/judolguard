@@ -23,6 +23,10 @@ export interface OpsiPemindaian {
    * ulang. Harus lebih kecil dari masa simpan pesan (30 hari). Lihat keputusan 0005.
    */
   batasUmurKomentarHari: number;
+  /** Cek video: halaman commentThreads (100 thread) maksimal per pemeriksaan. */
+  maksHalamanCekVideo: number;
+  /** Cek video channel lain (laporan saja): komentar maksimal yang dianalisis Jev. */
+  maksKomentarCekVideoLain: number;
   jevKonkurensi: number;
 }
 
@@ -35,6 +39,8 @@ export const OPSI_BAWAAN: OpsiPemindaian = {
   cekUlangHari: 3,
   maksThreadCekUlang: 100,
   batasUmurKomentarHari: 28,
+  maksHalamanCekVideo: 10,
+  maksKomentarCekVideoLain: 300,
   jevKonkurensi: 4,
 };
 

@@ -149,6 +149,7 @@ Indeks: `messages(channel_id, created_at desc)`, `decisions(status, aksi)`, `quo
 - Login Google (Supabase Auth). Hubungkan channel lewat OAuth terpisah (scope `youtube.force-ssl`, `access_type=offline`, `prompt=consent`) agar refresh token tersimpan terenkripsi.
 - Onboarding (mode, ambang), worker polling komentar (+ balasan), aksi moderasi batch 50 ID.
 - Dashboard, feed tindakan (Pulihkan/Ban), antrean review (massal), pengaturan, dry run. YouTube API di-mock di test.
+- Tambahan: "Cek video" per tautan (video sendiri ditindak sesuai mode, video channel lain hanya laporan). Lihat keputusan 0007.
 
 **Fase 3 — Live chat**
 - Deteksi live adaptif, loop `streamList` per live (fallback `list` + `pollingIntervalMillis`), hapus dalam hitungan detik, auto-ban (`liveChatBans` permanent/temporary), panel "live yang dipantau".

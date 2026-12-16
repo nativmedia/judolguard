@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { perbaruiSesi } from "@/lib/supabase/proxy";
 
-const HALAMAN_TERLINDUNG = ["/dasbor", "/aksi", "/review", "/pengaturan", "/onboarding"];
+const HALAMAN_TERLINDUNG = ["/dasbor", "/aksi", "/review", "/cek-video", "/pengaturan", "/onboarding"];
 
 export async function proxy(request: NextRequest) {
   const demo =

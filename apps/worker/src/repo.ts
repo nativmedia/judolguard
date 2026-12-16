@@ -107,6 +107,39 @@ export interface KeputusanAntre {
   percobaan: number;
 }
 
+/** Permintaan "Cek video" yang diklaim worker. */
+export interface PemeriksaanVideo {
+  id: string;
+  channelId: string;
+  ytVideoId: string;
+}
+
+/** Komentar terdeteksi di video channel lain (laporan saja, tidak dimoderasi). */
+export interface ItemLaporan {
+  ytCommentId: string;
+  ytParentId: string | null;
+  authorNama: string;
+  authorHandle: string | null;
+  teks: string;
+  publishedAt: string | null;
+  hasil: "judol" | "review";
+  promosi: number | null;
+  alasan: string[];
+}
+
+export interface HasilPemeriksaan {
+  status: "selesai" | "gagal";
+  milikSendiri: boolean | null;
+  judulVideo: string | null;
+  thumbnailUrl: string | null;
+  komentarDibaca: number;
+  komentarBaru: number;
+  terpotong: boolean;
+  judol: number;
+  review: number;
+  galat: string | null;
+}
+
 export interface Repo {
   channelJatuhTempo(intervalMenit: number, batas: number): Promise<string[]>;
   ambilChannel(id: string): Promise<ChannelPindai | null>;
@@ -137,6 +170,16 @@ export interface Repo {
   tandaiDieksekusi(ids: string[], statusYt: StatusYouTube, banPenulis: boolean): Promise<void>;
   tandaiGagal(ids: string[], error: string, cobaLagiAt: Date | null): Promise<void>;
   tundaAntre(ids: string[], cobaLagiAt: Date, error: string | null): Promise<void>;
+
+  /**
+   * Ambil permintaan cek video berstatus 'antre' (atau 'berjalan' yang macet > 30 menit),
+   * ubah menjadi 'berjalan', terlama dulu.
+   */
+  klaimPemeriksaanVideo(batas: number): Promise<PemeriksaanVideo[]>;
+  selesaikanPemeriksaanVideo(id: string, h: HasilPemeriksaan, item: ItemLaporan[]): Promise<void>;
+  /** Hitung komentar video ini (milik channel) yang terdeteksi judol / menunggu review. */
+  ringkasanVideo(channelId: string, ytVideoId: string): Promise<{ judol: number; review: number }>;
+  catatPemakaianJev(channelId: string, usage: { model: string; inputTokens: number; outputTokens: number }): Promise<void>;
 
   catatError(channelId: string | null, sumber: string, kode: string | null, pesan: string, konteks?: unknown): Promise<void>;
   /** Hapus data YouTube yang lebih tua dari 30 hari dan channel yang izinnya dicabut > 7 hari. */

@@ -1,7 +1,15 @@
 import "server-only";
 import type { BarisAturanKata, BarisAturanPenulis, BarisPengaturan } from "@judolguard/db";
 import { hariIniWib } from "@/lib/format";
-import type { ChannelRingkas, FilterFeed, ItemKeputusan, StatHari, SumberData } from "./tipe";
+import type {
+  ChannelRingkas,
+  FilterFeed,
+  ItemKeputusan,
+  ItemLaporanVideo,
+  Pemeriksaan,
+  StatHari,
+  SumberData,
+} from "./tipe";
 
 /**
  * Data contoh untuk mode demo. Tidak ada yang disimpan; semua dihitung ulang tiap request.
@@ -29,9 +37,10 @@ type Contoh = Omit<ItemKeputusan, "id" | "createdAt" | "video" | "pesan"> & {
 };
 
 const VIDEO = [
-  { id: "dQw4demo01", judul: "Nasi Goreng Kampung 10 Menit, Anak Kos Wajib Coba" },
-  { id: "dQw4demo02", judul: "Ngopi Sore di Bandung: 5 Kedai yang Jarang Orang Tahu" },
-  { id: "dQw4demo03", judul: "Live Masak Bareng: Rendang Tanpa Santan Pecah" },
+  // ID video YouTube selalu 11 karakter.
+  { id: "demoVideo01", judul: "Nasi Goreng Kampung 10 Menit, Anak Kos Wajib Coba" },
+  { id: "demoVideo02", judul: "Ngopi Sore di Bandung: 5 Kedai yang Jarang Orang Tahu" },
+  { id: "demoVideo03", judul: "Live Masak Bareng: Rendang Tanpa Santan Pecah" },
 ];
 
 const sembunyi = {
@@ -94,6 +103,75 @@ function buatItem(sekarang: number): ItemKeputusan[] {
     };
   });
 }
+
+const ID_CEK = {
+  sendiri: "00000000-0000-4000-a000-000000000001",
+  lain: "00000000-0000-4000-a000-000000000002",
+  gagal: "00000000-0000-4000-a000-000000000003",
+};
+
+function buatPemeriksaan(sekarang: number): Pemeriksaan[] {
+  const waktu = (menit: number) => new Date(sekarang - menit * MENIT).toISOString();
+  return [
+    {
+      id: ID_CEK.lain,
+      ytVideoId: "demoLainA01",
+      status: "selesai",
+      milikSendiri: false,
+      judulVideo: "Reaksi Mukbang Pedas Level 10 Bareng Subscriber",
+      thumbnailUrl: null,
+      komentarDibaca: 300,
+      komentarBaru: 300,
+      terpotong: true,
+      judol: 4,
+      review: 2,
+      galat: null,
+      createdAt: waktu(8),
+      selesaiAt: waktu(7),
+    },
+    {
+      id: ID_CEK.sendiri,
+      ytVideoId: VIDEO[2]!.id,
+      status: "selesai",
+      milikSendiri: true,
+      judulVideo: VIDEO[2]!.judul,
+      thumbnailUrl: null,
+      komentarDibaca: 412,
+      komentarBaru: 37,
+      terpotong: false,
+      judol: 3,
+      review: 0,
+      galat: null,
+      createdAt: waktu(42),
+      selesaiAt: waktu(41),
+    },
+    {
+      id: ID_CEK.gagal,
+      ytVideoId: "demoLainB02",
+      status: "gagal",
+      milikSendiri: false,
+      judulVideo: "Tutorial Edit Video di HP untuk Pemula",
+      thumbnailUrl: null,
+      komentarDibaca: 0,
+      komentarBaru: 0,
+      terpotong: false,
+      judol: 0,
+      review: 0,
+      galat: "Komentar dinonaktifkan untuk video ini.",
+      createdAt: waktu(1440),
+      selesaiAt: waktu(1440),
+    },
+  ];
+}
+
+const LAPORAN_DEMO: Omit<ItemLaporanVideo, "publishedAt">[] = [
+  { ytCommentId: "Ugdemolain1", ytParentId: null, penulisNama: "Gacor Setiap Hari", penulisHandle: "@gacorsetiaphari", teks: "info situs 𝐋𝐔𝐌𝐁𝐔𝐒𝟖𝟖 lagi gacor parah, depo 10k bisa wd 2jt 🔥", hasil: "judol", promosi: 0.99, alasan: ["promosi_tinggi"] },
+  { ytCommentId: "Ugdemolain2", ytParentId: null, penulisNama: "ʀᴀᴊᴀ ᴍᴀxᴡɪɴ", penulisHandle: "@rajamaxwin77", teks: "pedesnya kayak kekalahan gw kemarin wkwk, untung sekarang main di R A J A 7 7", hasil: "judol", promosi: 0.96, alasan: ["promosi_tinggi", "nama_akun_judol"] },
+  { ytCommentId: "Ugdemolain3", ytParentId: "Ugdemolain0", penulisNama: "Bang Hoki", penulisHandle: "@banghoki", teks: "S L O T 💸 link di bio, admin fast respon", hasil: "judol", promosi: 0.98, alasan: ["promosi_tinggi"] },
+  { ytCommentId: "Ugdemolain4", ytParentId: null, penulisNama: "Cuan Kilat", penulisHandle: "@cuankilat", teks: "Alhamdulillah JP lagi di ＰＡＲＩＳ７７, makasih rekomendasinya 🙏", hasil: "judol", promosi: 0.97, alasan: ["promosi_tinggi"] },
+  { ytCommentId: "Ugdemolain5", ytParentId: null, penulisNama: "Yoga", penulisHandle: "@yogaputra", teks: "ini level pedesnya gacor banget sih, salut sama yang kuat", hasil: "review", promosi: 0.64, alasan: ["promosi_sedang"] },
+  { ytCommentId: "Ugdemolain6", ytParentId: null, penulisNama: "Info Cuan", penulisHandle: "@infocuan", teks: "mau penghasilan tambahan? cek profil aku ya kak", hasil: "review", promosi: 0.61, alasan: ["promosi_sedang"] },
+];
 
 function cocok(it: ItemKeputusan, f: FilterFeed): boolean {
   switch (f) {
@@ -171,8 +249,8 @@ export function sumberDemo(): SumberData {
       }
       return hasil;
     },
-    async keputusan(_c, { filter, halaman: h, perHalaman }) {
-      const daftar = semua.filter((it) => cocok(it, filter));
+    async keputusan(_c, { filter, halaman: h, perHalaman, video }) {
+      const daftar = semua.filter((it) => cocok(it, filter) && (!video || it.pesan.ytVideoId === video));
       return { item: halaman(daftar, h, perHalaman), total: daftar.length, halaman: h, perHalaman };
     },
     async antreanReview(_c, { halaman: h, perHalaman }) {
@@ -193,6 +271,19 @@ export function sumberDemo(): SumberData {
         { id: "p1", channel_id: channelId, jenis: "allow", yt_author_channel_id: "UCmoderatorSari", nama: "Bu Sari (moderator)", created_at: t },
         { id: "p2", channel_id: channelId, jenis: "block", yt_author_channel_id: "UCspamDewa", nama: "DEWA88 Official", created_at: t },
       ];
+    },
+    async daftarPemeriksaan(_c, batas) {
+      return buatPemeriksaan(sekarang).slice(0, batas);
+    },
+    async pemeriksaan(_c, id) {
+      return buatPemeriksaan(sekarang).find((p) => p.id === id) ?? null;
+    },
+    async laporanVideo(_c, checkId) {
+      if (checkId !== ID_CEK.lain) return [];
+      return LAPORAN_DEMO.map((it, i) => ({ ...it, publishedAt: new Date(sekarang - (90 + i * 300) * MENIT).toISOString() }));
+    },
+    async judulVideo(_c, ytVideoId) {
+      return VIDEO.find((v) => v.id === ytVideoId)?.judul ?? null;
     },
   };
 }

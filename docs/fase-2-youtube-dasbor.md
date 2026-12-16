@@ -8,13 +8,13 @@ Live chat dan auto-ban di live menyusul di Fase 3. Halaman admin dan dasbor kuot
 
 | Bagian | Isi |
 |---|---|
-| `supabase/migrations` | Skema, RLS per kreator, view `statistik_harian`, fungsi `ajukan_aksi`, `pesan_kuota`, `tandai_kuota_habis`, `bersihkan_data_kedaluwarsa` |
+| `supabase/migrations` | Skema, RLS per kreator, view `statistik_harian`, fungsi `ajukan_aksi`, `pesan_kuota`, `tandai_kuota_habis`, `bersihkan_data_kedaluwarsa`, `minta_periksa_video` |
 | `packages/youtube` | Klien YouTube Data API v3, OAuth, enkripsi refresh token, pencatat kuota |
 | `packages/db` | Tipe baris, label, konversi pengaturan ke kebijakan |
-| `apps/worker` | pg-boss: pindai komentar tiap 2 menit, analisis tertunda, eksekusi aksi, pembersihan data harian |
-| `apps/web` | Next.js 16: landing, login, onboarding, dasbor, riwayat aksi, review, pengaturan, privasi, ketentuan |
+| `apps/worker` | pg-boss: pindai komentar tiap 2 menit, analisis tertunda, eksekusi aksi, cek video atas permintaan, pembersihan data harian |
+| `apps/web` | Next.js 16: landing, login, onboarding, dasbor, riwayat aksi, review, cek video, pengaturan, privasi, ketentuan |
 
-Keputusan desain fase ini: [0002](keputusan/0002-hubungkan-channel-oauth-terpisah.md), [0003](keputusan/0003-pencatat-kuota-dan-prioritas.md), [0004](keputusan/0004-pemindaian-komentar.md), [0005](keputusan/0005-retensi-data.md), [0006](keputusan/0006-aplikasi-web.md).
+Keputusan desain fase ini: [0002](keputusan/0002-hubungkan-channel-oauth-terpisah.md), [0003](keputusan/0003-pencatat-kuota-dan-prioritas.md), [0004](keputusan/0004-pemindaian-komentar.md), [0005](keputusan/0005-retensi-data.md), [0006](keputusan/0006-aplikasi-web.md), [0007](keputusan/0007-cek-video.md).
 
 ## Halaman web
 
@@ -26,6 +26,7 @@ Keputusan desain fase ini: [0002](keputusan/0002-hubungkan-channel-oauth-terpisa
 | `/dasbor` | Statistik hari ini dan 30 hari, grafik harian (dengan tampilan tabel), 5 tindakan terakhir |
 | `/aksi` | Riwayat tindakan dengan filter (Semua, Disembunyikan, Uji coba, Dipulihkan, Gagal, Dibiarkan). Tombol Pulihkan, Hapus, Ban penulis |
 | `/review` | Antrean komentar yang belum pasti. Setujui, Hapus, Hapus + Ban, satuan atau massal |
+| `/cek-video` | Tempel tautan video YouTube. Video channel sendiri: semua komentar diperiksa dan ditangani sesuai mode, hasilnya di `/aksi?video=…`. Video channel lain: laporan saja di `/cek-video/[id]` (maks. 300 komentar terbaru). Batas 20 pemeriksaan per hari ([keputusan 0007](keputusan/0007-cek-video.md)) |
 | `/pengaturan` | Mode, ambang, ambang "membahas", auto-ban, daftar kata (Blokir, Aman, Tandai), daftar penulis (blokir/izinkan), hubungkan ulang, putuskan channel |
 | `/privasi`, `/ketentuan` | Isi yang diwajibkan YouTube API Services Developer Policies |
 
@@ -46,10 +47,10 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, web berjalan dalam **mode demo**: data contoh 
 
 ## Hasil uji
 
-- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 139 tes lulus. Tanpa Postgres: 120 lulus, 19 dilewati (RLS dan repo worker).
+- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 154 tes lulus (setelah fitur Cek video). Tanpa Postgres: 131 lulus, 23 dilewati (RLS dan repo worker).
 - `pnpm typecheck`: lulus (termasuk `next typegen` untuk web).
 - `pnpm build:web` dalam mode demo: lulus, semua halaman terkompilasi. Langkah ini juga ada di CI.
-- Worker dijalankan sebentar terhadap database kosong: empat jadwal pg-boss terdaftar (`jadwal-komentar`, `analisis-tertunda`, `eksekusi-aksi`, `bersihkan-data`).
+- Worker dijalankan sebentar terhadap database kosong: empat jadwal pg-boss terdaftar (`jadwal-komentar`, `analisis-tertunda`, `eksekusi-aksi`, `bersihkan-data`). Jadwal kelima, `periksa-video`, ditambahkan bersama fitur Cek video.
 - Tampilan dicek dengan Playwright di 1280 px dan 390 px (terang dan gelap): tidak ada galat konsol, tidak ada geser horizontal di HP.
 - YouTube dan Jev selalu di-mock di tes. Belum ada uji dengan channel sungguhan.
 

@@ -103,7 +103,7 @@ export function bacaGalat(method: string, status: number, body: unknown): YouTub
 export function pesanGalat(e: YouTubeError): string {
   switch (e.kategori) {
     case "kuota_habis":
-      return "Kuota harian YouTube API habis. Pemantauan lanjut otomatis setelah reset pukul 15.00 WIB.";
+      return "Kuota harian YouTube API habis. Pemantauan lanjut otomatis setelah kuota direset (tengah malam waktu Pasifik: 15.00 WIB, atau 14.00 WIB saat musim panas AS).";
     case "batas_laju":
       return "YouTube meminta jeda sebentar. Akan dicoba lagi otomatis.";
     case "token":

@@ -47,6 +47,11 @@ export default function HalamanPrivasi() {
           ID channel penulis, beserta judul video terkait.
         </li>
         <li>
+          <strong>Komentar di video channel lain</strong> yang Anda minta periksa lewat fitur Cek video: judul dan gambar video, jumlah
+          komentar yang dibaca, serta komentar yang terdeteksi promosi judi online atau perlu dicek (teks, ID komentar, nama
+          tampilan, handle, waktu terbit). Komentar lain dari video itu hanya dibaca untuk dinilai, tidak disimpan.
+        </li>
+        <li>
           <strong>Hasil pemeriksaan</strong>: skor dari model, keputusan (dibiarkan, review, disembunyikan), dan riwayat aksi yang
           Anda lakukan.
         </li>
@@ -59,6 +64,7 @@ export default function HalamanPrivasi() {
       <h2>Cara kami memakai data</h2>
       <ul>
         <li>Memeriksa komentar baru dan menentukan apakah komentar itu promosi judi online.</li>
+        <li>Memeriksa komentar satu video atas permintaan Anda (fitur Cek video) dan menampilkan laporannya kepada Anda.</li>
         <li>Menyembunyikan, memulihkan, atau mem-ban penulis komentar di channel Anda sesuai pengaturan dan perintah Anda.</li>
         <li>Menampilkan dasbor, riwayat aksi, dan antrean review kepada Anda.</li>
         <li>Menjaga keamanan dan kuota layanan (mis. mencatat pemakaian kuota YouTube API).</li>

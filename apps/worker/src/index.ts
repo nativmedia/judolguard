@@ -7,6 +7,7 @@
  *   eksekusi-aksi     singleton: ubah status komentar di YouTube (tiap menit + saat ada NOTIFY)
  *   analisis-tertunda tiap 5 menit: ulangi analisis pesan yang sempat gagal (mis. Jev down)
  *   bersihkan-data    tiap hari 03.00 WIB: hapus data YouTube > 30 hari (kebijakan YouTube API)
+ *   periksa-video     tiap menit + saat ada NOTIFY judolguard_periksa: fitur "Cek video"
  *
  * Web memanggil fungsi ajukan_aksi() yang mengirim NOTIFY judolguard_aksi; worker LISTEN
  * dan langsung menjalankan eksekusi agar "Pulihkan" terasa cepat.
@@ -26,6 +27,7 @@ import { OPSI_BAWAAN, type DepsWorker } from "./deps.js";
 import { jalankanAntrean } from "./eksekutor.js";
 import { bacaEnv } from "./env.js";
 import { pindaiKomentar } from "./komentar.js";
+import { periksaVideo } from "./periksa-video.js";
 import { buatLog } from "./log.js";
 import { buatPenyimpananKuotaPg, buatRepoPg } from "./repo-pg.js";
 import { PenyediaToken } from "./token.js";
@@ -36,6 +38,7 @@ const ANTRE = {
   eksekusi: "eksekusi-aksi",
   tertunda: "analisis-tertunda",
   bersihkan: "bersihkan-data",
+  periksa: "periksa-video",
 } as const;
 
 async function utama() {
@@ -100,6 +103,18 @@ async function utama() {
     if (h.antre > 0) await boss.send(ANTRE.eksekusi, {});
   });
 
+  // Cek video atas permintaan kreator (minta_periksa_video -> NOTIFY judolguard_periksa).
+  await boss.createQueue(ANTRE.periksa, { policy: "singleton", retryLimit: 0, expireInSeconds: 1800 });
+  await boss.schedule(ANTRE.periksa, "* * * * *");
+  await boss.work(ANTRE.periksa, async () => {
+    for (;;) {
+      const [p] = await repo.klaimPemeriksaanVideo(1);
+      if (!p) break;
+      const h = await periksaVideo(deps, p);
+      if (h.antre > 0) await boss.send(ANTRE.eksekusi, {});
+    }
+  });
+
   await boss.work(ANTRE.bersihkan, async () => {
     const hasil = await repo.bersihkanDataLama();
     log.info("pembersihan data lama", hasil);
@@ -108,6 +123,9 @@ async function utama() {
   // Permintaan dari web (ajukan_aksi) -> eksekusi segera.
   await sql.listen("judolguard_aksi", () => {
     boss.send(ANTRE.eksekusi, {}).catch((e) => log.galat("kirim eksekusi", { galat: e as Error }));
+  });
+  await sql.listen("judolguard_periksa", () => {
+    boss.send(ANTRE.periksa, {}).catch((e) => log.galat("kirim periksa video", { galat: e as Error }));
   });
 
   // Ringkasan kuota tiap 10 menit untuk log.

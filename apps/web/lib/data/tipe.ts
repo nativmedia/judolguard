@@ -77,14 +77,61 @@ export interface HalamanKeputusan {
   perHalaman: number;
 }
 
+export type StatusPemeriksaan = "antre" | "berjalan" | "selesai" | "gagal";
+
+/** Satu permintaan "Cek video" (tabel video_checks). */
+export interface Pemeriksaan {
+  id: string;
+  ytVideoId: string;
+  status: StatusPemeriksaan;
+  /** true: video channel ini (ditindak sesuai mode). false: video channel lain (laporan saja). null: belum diketahui. */
+  milikSendiri: boolean | null;
+  judulVideo: string | null;
+  thumbnailUrl: string | null;
+  komentarDibaca: number;
+  komentarBaru: number;
+  terpotong: boolean;
+  judol: number;
+  review: number;
+  galat: string | null;
+  createdAt: string;
+  selesaiAt: string | null;
+}
+
+/** Komentar yang ditandai pada video channel lain (tabel video_check_items). */
+export interface ItemLaporanVideo {
+  ytCommentId: string;
+  ytParentId: string | null;
+  penulisNama: string;
+  penulisHandle: string | null;
+  teks: string;
+  publishedAt: string | null;
+  hasil: "judol" | "review";
+  promosi: number | null;
+  alasan: string[];
+}
+
+export interface OpsiKeputusan {
+  filter: FilterFeed;
+  halaman: number;
+  perHalaman: number;
+  /** Hanya komentar di video ini (ID video YouTube). */
+  video?: string | null;
+}
+
 export interface SumberData {
   daftarChannel(): Promise<ChannelRingkas[]>;
   pengaturan(channelId: string): Promise<BarisPengaturan | null>;
   statistik(channelId: string, hari: number): Promise<StatHari[]>;
-  keputusan(channelId: string, o: { filter: FilterFeed; halaman: number; perHalaman: number }): Promise<HalamanKeputusan>;
+  keputusan(channelId: string, o: OpsiKeputusan): Promise<HalamanKeputusan>;
   antreanReview(channelId: string, o: { halaman: number; perHalaman: number }): Promise<HalamanKeputusan>;
   aturanKata(channelId: string): Promise<BarisAturanKata[]>;
   aturanPenulis(channelId: string): Promise<BarisAturanPenulis[]>;
+  daftarPemeriksaan(channelId: string, batas: number): Promise<Pemeriksaan[]>;
+  pemeriksaan(channelId: string, id: string): Promise<Pemeriksaan | null>;
+  laporanVideo(channelId: string, checkId: string): Promise<ItemLaporanVideo[]>;
+  /** Judul video yang tersimpan (untuk saringan per video di Riwayat aksi). */
+  judulVideo(channelId: string, ytVideoId: string): Promise<string | null>;
 }
 
 export type HasilAksi = { ok: true; pesan: string; jumlah?: number } | { ok: false; pesan: string };

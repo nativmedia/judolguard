@@ -1,20 +1,27 @@
 "use client";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Inbox, LayoutDashboard, ListChecks, Settings } from "lucide-react";
+import { Inbox, LayoutDashboard, ListChecks, ScanSearch, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MENU = [
   { href: "/dasbor", label: "Dasbor", ikon: LayoutDashboard },
   { href: "/aksi", label: "Riwayat aksi", ikon: ListChecks },
   { href: "/review", label: "Review", ikon: Inbox },
+  { href: "/cek-video", label: "Cek video", ikon: ScanSearch },
   { href: "/pengaturan", label: "Pengaturan", ikon: Settings },
 ];
 
 export function NavAplikasi({ jumlahReview }: { jumlahReview: number }) {
   const jalur = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // Di layar sempit menu bisa digulir ke samping: pastikan menu yang aktif terlihat.
+  useEffect(() => {
+    nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [jalur]);
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label="Menu utama">
+    <nav ref={nav} className="-mb-px flex gap-1 overflow-x-auto" aria-label="Menu utama">
       {MENU.map(({ href, label, ikon: Ikon }) => {
         const aktif = jalur === href || jalur.startsWith(`${href}/`);
         return (

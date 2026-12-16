@@ -4,9 +4,11 @@ import {
   AturanKataSchema,
   OnboardingSchema,
   PengaturanSchema,
+  TautanVideoSchema,
   jalurAman,
   regexBerisiko,
   uraiPenulis,
+  uraiVideoId,
 } from "../lib/validasi";
 
 const ID = "3f1c2b8e-6d1a-4c55-9b7e-2a8f0c4d9e11";
@@ -76,5 +78,43 @@ describe("validasi masukan web", () => {
     expect(jalurAman("//jahat.example")).toBe("/dasbor");
     expect(jalurAman("/\\jahat.example")).toBe("/dasbor");
     expect(jalurAman(null)).toBe("/dasbor");
+  });
+
+  it("cek video: ID dari berbagai bentuk tautan YouTube", () => {
+    const id = "aB3_-xYz012";
+    for (const t of [
+      id,
+      ` ${id} `,
+      `https://www.youtube.com/watch?v=${id}`,
+      `https://www.youtube.com/watch?feature=share&v=${id}&t=42s`,
+      `youtube.com/watch?v=${id}`,
+      `http://m.youtube.com/watch?v=${id}`,
+      `https://music.youtube.com/watch?v=${id}&list=RD`,
+      `https://youtu.be/${id}?si=abc123`,
+      `https://www.youtube.com/shorts/${id}`,
+      `https://www.youtube.com/live/${id}?feature=shared`,
+      `https://www.youtube.com/embed/${id}`,
+      `https://www.youtube-nocookie.com/embed/${id}`,
+    ]) {
+      expect(uraiVideoId(t), t).toBe(id);
+    }
+    for (const t of [
+      "",
+      "abc",
+      `https://www.youtube.com/watch?v=${id}x`,
+      `https://www.youtube.com/@kreator`,
+      `https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv`,
+      `https://youtube.com.jahat.example/watch?v=${id}`,
+      `https://jahat.example/watch?v=${id}`,
+      `javascript:alert(1)//youtu.be/${id}`,
+      `ftp://youtu.be/${id}`,
+    ]) {
+      expect(uraiVideoId(t), t).toBeNull();
+    }
+    expect(TautanVideoSchema.safeParse(`https://youtu.be/${id}`).data).toBe(id);
+    const gagal = TautanVideoSchema.safeParse("https://www.youtube.com/@kreator");
+    expect(gagal.success).toBe(false);
+    expect(gagal.error?.issues[0]?.message).toMatch(/Tautan tidak dikenali/);
+    expect(TautanVideoSchema.safeParse("  ").success).toBe(false);
   });
 });

@@ -2,6 +2,26 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-16 — Fitur "Cek video"
+
+### Ditambahkan
+- Halaman `/cek-video`: kreator menempelkan tautan video YouTube (biasa, Shorts, live, youtu.be) lalu JudolGuard memeriksa komentarnya.
+  - Video channel sendiri: semua komentar (sampai 1.000 thread terbaru, semua balasan) dianalisis dan ditangani sesuai mode channel. Hasilnya di Riwayat aksi dengan saringan per video (`/aksi?video=…`).
+  - Video channel lain: laporan saja di `/cek-video/[id]` (maks. 300 komentar terbaru), karena YouTube hanya mengizinkan pemilik channel memoderasi.
+  - Batas 20 pemeriksaan per channel per 24 jam. Halaman memuat ulang sendiri selama pemeriksaan berjalan.
+- Migrasi `20261216010000_cek_video.sql`: tabel `video_checks` dan `video_check_items` (RLS per kreator), fungsi `minta_periksa_video`, dan retensi 30 hari untuk keduanya.
+- Worker: antrean `periksa-video` (dipicu `pg_notify` dan dijadwalkan tiap menit).
+- `packages/youtube`: `daftarThreadVideo` (commentThreads.list per video); `daftarVideo` kini juga mengembalikan ID channel pemilik dan gambar video.
+- Menu "Cek video" di navigasi. Menu yang aktif digulir agar terlihat di layar HP.
+- Dokumen: [0007 fitur Cek video](docs/keputusan/0007-cek-video.md). Halaman privasi menyebut data video channel lain yang disimpan.
+
+### Diubah
+- Pesan kuota habis menyebut jam reset yang benar sepanjang tahun (tengah malam waktu Pasifik: 15.00 WIB, atau 14.00 WIB saat musim panas AS).
+- ID video di data demo kini 11 karakter seperti ID YouTube asli.
+
+### Tes
+- 154 tes lulus dengan Postgres (baru: alur cek video di worker, fungsi SQL dan RLS cek video, klien YouTube per video, pengurai tautan video).
+
 ## 2026-12-16 — Fase 2 (bagian 2): aplikasi web, retensi data
 
 ### Ditambahkan

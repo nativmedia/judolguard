@@ -9,6 +9,7 @@ import { buatDbUji, URL_UJI } from "../../../packages/db/test/db-uji.js";
 import { OPSI_BAWAAN, type DepsWorker } from "../src/deps.js";
 import { jalankanAntrean } from "../src/eksekutor.js";
 import { pindaiKomentar } from "../src/komentar.js";
+import { periksaVideo } from "../src/periksa-video.js";
 import { logSenyap } from "../src/log.js";
 import { buatPenyimpananKuotaPg, buatRepoPg } from "../src/repo-pg.js";
 import { jevTiruan, YouTubeTiruan } from "./bantu.js";
@@ -220,5 +221,97 @@ describe.skipIf(!URL_UJI)("worker + Postgres", () => {
     expect(await sebagaiPengguna("select public.pesan_kuota('2030-01-02'::date, 1, 100, 100)")).toMatch(/permission denied/);
     expect(await sebagaiPengguna("select public.tandai_kuota_habis('2030-01-02'::date, 100)")).toMatch(/permission denied/);
     expect(await sebagaiPengguna("select public.bersihkan_data_kedaluwarsa()")).toMatch(/permission denied/);
+  });
+});
+
+describe.skipIf(!URL_UJI)("cek video + Postgres", () => {
+  const U2 = "22222222-2222-2222-2222-222222222222";
+  let db: Awaited<ReturnType<typeof buatDbUji>>;
+  let sql: Sql;
+  let ch = "";
+  let deps: DepsWorker;
+  const yt = new YouTubeTiruan();
+
+  /** Jalankan kueri sebagai pengguna Supabase yang masuk. */
+  async function sebagai(uid: string, q: string, p: unknown[] = []) {
+    return sql.begin(async (tx) => {
+      await tx`set local role authenticated`;
+      await tx`select set_config('request.jwt.claim.sub', ${uid}, true)`;
+      return tx.unsafe(q, p as never[]);
+    });
+  }
+
+  beforeAll(async () => {
+    db = await buatDbUji("jg_cek");
+    sql = db.sql;
+    await sql`insert into auth.users (id, email) values (${U1}, 'a@contoh.id'), (${U2}, 'b@contoh.id')`;
+    const [c] = await sql<{ id: string }[]>`
+      insert into channels (owner_id, yt_channel_id, judul, onboarding_selesai) values (${U1}, 'UCkreator', 'Kanal Uji', true) returning id`;
+    ch = c!.id;
+    await sql`insert into channel_settings (channel_id, mode) values (${ch}, 'auto')`;
+    yt.pemilikVideo.set("vidLain0001", "UClain");
+    yt.thread = [
+      { teratas: { id: "s1", teks: "[judol] wd lancar", waktu: "2025-01-01T10:00:00Z", videoId: "vidSendiri1" }, balasan: [] },
+      { teratas: { id: "s2", teks: "resepnya mantap", waktu: "2025-01-02T10:00:00Z", videoId: "vidSendiri1" }, balasan: [] },
+      { teratas: { id: "l1", teks: "[judol] slot gacor", waktu: "2026-12-10T10:00:00Z", videoId: "vidLain0001" }, balasan: [] },
+      { teratas: { id: "l2", teks: "[ragu] cuan situs sebelah", waktu: "2026-12-10T11:00:00Z", videoId: "vidLain0001" }, balasan: [] },
+      { teratas: { id: "l3", teks: "keren", waktu: "2026-12-10T12:00:00Z", videoId: "vidLain0001" }, balasan: [] },
+    ];
+    const kuota = new PencatatKuota({ penyimpanan: buatPenyimpananKuotaPg(sql), batasHarian: 10_000 });
+    const klien = buatKlienYouTube({ channelId: ch, kuota, aksesToken: async () => "t", fetch: yt.fetch as unknown as typeof fetch });
+    deps = { repo: buatRepoPg(sql), jev: jevTiruan(), log: logSenyap, sekarang: () => new Date(), opsi: { ...OPSI_BAWAAN }, youtube: () => klien };
+  });
+
+  afterAll(async () => {
+    await db?.tutup();
+  });
+
+  it("minta_periksa_video: hanya pemilik, tidak dobel, ID video divalidasi", async () => {
+    const [r] = await sebagai(U1, "select public.minta_periksa_video($1, $2) as id", [ch, "vidSendiri1"]);
+    expect(r!.id).toMatch(/^[0-9a-f-]{36}$/);
+    await expect(sebagai(U1, "select public.minta_periksa_video($1, $2)", [ch, "vidSendiri1"])).rejects.toThrow(/sedang diperiksa/);
+    await expect(sebagai(U2, "select public.minta_periksa_video($1, $2)", [ch, "vidLain0001"])).rejects.toThrow(/Channel tidak ditemukan/);
+    await expect(sebagai(U1, "select public.minta_periksa_video($1, $2)", [ch, "bukan-id"])).rejects.toThrow(/tidak valid/);
+    await sebagai(U1, "select public.minta_periksa_video($1, $2)", [ch, "vidLain0001"]);
+  });
+
+  it("worker: video sendiri ditindak, video lain jadi laporan", async () => {
+    for (;;) {
+      const [p] = await deps.repo.klaimPemeriksaanVideo(1);
+      if (!p) break;
+      await periksaVideo(deps, p);
+    }
+    const r = await sql<{ yt_video_id: string; status: string; milik_sendiri: boolean; komentar_baru: number; judol: number; review: number }[]>`
+      select yt_video_id, status, milik_sendiri, komentar_baru, judol, review from video_checks order by yt_video_id`;
+    expect(r).toEqual([
+      { yt_video_id: "vidLain0001", status: "selesai", milik_sendiri: false, komentar_baru: 3, judol: 1, review: 1 },
+      { yt_video_id: "vidSendiri1", status: "selesai", milik_sendiri: true, komentar_baru: 2, judol: 1, review: 0 },
+    ]);
+    const item = await sql<{ yt_comment_id: string; hasil: string; alasan: string[] }[]>`
+      select yt_comment_id, hasil, alasan from video_check_items order by yt_comment_id`;
+    expect(item.map((x) => [x.yt_comment_id, x.hasil])).toEqual([
+      ["l1", "judol"],
+      ["l2", "review"],
+    ]);
+    expect(item[0]!.alasan.length).toBeGreaterThan(0);
+    expect(await sql`select 1 from messages where yt_video_id = 'vidLain0001'`).toHaveLength(0);
+    const [antre] = await sql<{ n: number }[]>`select count(*)::int as n from decisions where status = 'antre'`;
+    expect(antre!.n).toBe(1);
+  });
+
+  it("RLS: pemilik bisa membaca hasil cek video, pengguna lain tidak", async () => {
+    const hitung = async (uid: string, t: string) => ((await sebagai(uid, `select count(*)::int as n from ${t}`))[0] as unknown as { n: number }).n;
+    expect(await hitung(U1, "video_checks")).toBe(2);
+    expect(await hitung(U1, "video_check_items")).toBe(2);
+    expect(await hitung(U2, "video_checks")).toBe(0);
+    expect(await hitung(U2, "video_check_items")).toBe(0);
+    await expect(sebagai(U1, "delete from video_checks")).rejects.toThrow(/permission denied/);
+  });
+
+  it("pembersihan menghapus riwayat cek video lebih dari 30 hari beserta laporannya", async () => {
+    await sql`update video_checks set created_at = now() - interval '31 days' where milik_sendiri = false`;
+    const hasil = await deps.repo.bersihkanDataLama();
+    expect(hasil.cek_video).toBe(1);
+    expect(await sql`select 1 from video_check_items`).toHaveLength(0);
   });
 });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { z } from "zod";
+import { CirclePlay, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ItemKomentar } from "@/components/item-komentar";
 import { Paginasi } from "@/components/paginasi";
@@ -8,6 +9,7 @@ import { TombolAksiFeed } from "@/components/tombol-aksi";
 import type { FilterFeed } from "@/lib/data/tipe";
 import { butuhChannelSiap, labelAlasan } from "@/lib/konteks";
 import { cn } from "@/lib/utils";
+import { POLA_ID_VIDEO } from "@/lib/validasi";
 
 export const metadata: Metadata = { title: "Riwayat aksi" };
 
@@ -23,6 +25,7 @@ const FILTER: { nilai: FilterFeed; label: string }[] = [
 const Query = z.object({
   filter: z.enum(["semua", "disembunyikan", "dry_run", "dipulihkan", "gagal", "dibiarkan"]).catch("semua"),
   halaman: z.coerce.number().int().min(1).max(10_000).catch(1),
+  video: z.string().regex(POLA_ID_VIDEO).optional().catch(undefined),
 });
 
 const KOSONG: Record<FilterFeed, string> = {
@@ -37,8 +40,21 @@ const KOSONG: Record<FilterFeed, string> = {
 export default async function HalamanAksi({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = Query.parse(await searchParams);
   const { data, aktif } = await butuhChannelSiap();
-  const hasil = await data.keputusan(aktif.id, { filter: q.filter, halaman: q.halaman, perHalaman: 25 });
+  const [hasil, judulVideo] = await Promise.all([
+    data.keputusan(aktif.id, { filter: q.filter, halaman: q.halaman, perHalaman: 25, video: q.video }),
+    q.video ? data.judulVideo(aktif.id, q.video) : null,
+  ]);
   const label = labelAlasan(hasil.item);
+  const tautan = (o: { filter?: FilterFeed; halaman?: number; video?: string | null }) => {
+    const f = o.filter ?? q.filter;
+    const v = o.video === undefined ? q.video : o.video;
+    const sp = new URLSearchParams({
+      ...(f !== "semua" ? { filter: f } : {}),
+      ...(v ? { video: v } : {}),
+      ...(o.halaman && o.halaman > 1 ? { halaman: String(o.halaman) } : {}),
+    });
+    return sp.size > 0 ? `/aksi?${sp}` : "/aksi";
+  };
 
   return (
     <div className="space-y-5">
@@ -49,11 +65,26 @@ export default async function HalamanAksi({ searchParams }: { searchParams: Prom
         </p>
       </div>
 
+      {q.video ? (
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+          <CirclePlay className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">
+            Hanya komentar di video <strong className="font-medium">{judulVideo ?? q.video}</strong>
+          </span>
+          <Link
+            href={tautan({ video: null })}
+            className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <X className="size-3.5" /> Semua video
+          </Link>
+        </div>
+      ) : null}
+
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Saring riwayat">
         {FILTER.map((f) => (
           <Link
             key={f.nilai}
-            href={f.nilai === "semua" ? "/aksi" : `/aksi?filter=${f.nilai}`}
+            href={tautan({ filter: f.nilai })}
             role="tab"
             aria-selected={q.filter === f.nilai}
             className={cn(
@@ -82,7 +113,7 @@ export default async function HalamanAksi({ searchParams }: { searchParams: Prom
           halaman={hasil.halaman}
           perHalaman={hasil.perHalaman}
           total={hasil.total}
-          href={(h) => `/aksi?${new URLSearchParams({ ...(q.filter !== "semua" ? { filter: q.filter } : {}), halaman: String(h) })}`}
+          href={(h) => tautan({ halaman: h })}
         />
       </Card>
     </div>

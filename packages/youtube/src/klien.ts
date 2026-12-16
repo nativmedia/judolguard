@@ -62,7 +62,17 @@ const DaftarChannelSchema = z.object({
 });
 const DaftarVideoSchema = z.object({
   items: z
-    .array(z.object({ id: z.string(), snippet: z.object({ title: z.string(), publishedAt: z.string().optional(), channelId: z.string().optional() }) }))
+    .array(
+      z.object({
+        id: z.string(),
+        snippet: z.object({
+          title: z.string(),
+          publishedAt: z.string().optional(),
+          channelId: z.string().optional(),
+          thumbnails: z.record(z.object({ url: z.string() })).optional(),
+        }),
+      }),
+    )
     .default([]),
 });
 const KosongSchema = z.unknown();
@@ -102,6 +112,9 @@ export interface VideoYT {
   id: string;
   judul: string;
   publishedAt: string | null;
+  /** Channel pemilik video (snippet.channelId). */
+  channelId: string | null;
+  thumbnailUrl: string | null;
 }
 
 export type StatusModerasi = "published" | "heldForReview" | "rejected";
@@ -148,6 +161,8 @@ const tidurBawaan = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export interface KlienYouTube {
   channelSaya(): Promise<ChannelYT | null>;
   daftarThread(o: { ytChannelId: string; pageToken?: string; maxResults?: number }): Promise<{ thread: ThreadYT[]; nextPageToken: string | null }>;
+  /** commentThreads.list?videoId= : semua thread di satu video, terbaru dulu (1 unit/halaman). */
+  daftarThreadVideo(o: { videoId: string; pageToken?: string; maxResults?: number }): Promise<{ thread: ThreadYT[]; nextPageToken: string | null }>;
   threadMenurutId(ids: string[]): Promise<ThreadYT[]>;
   daftarBalasan(o: { parentId: string; pageToken?: string }): Promise<{ komentar: KomentarYT[]; nextPageToken: string | null }>;
   daftarVideo(ids: string[]): Promise<VideoYT[]>;
@@ -261,6 +276,25 @@ export function buatKlienYouTube(opsi: OpsiKlienYouTube): KlienYouTube {
       return { thread: r.items.map(keThread), nextPageToken: r.nextPageToken ?? null };
     },
 
+    async daftarThreadVideo({ videoId, pageToken, maxResults = 100 }) {
+      const r = await panggil(
+        "commentThreads.list",
+        "komentar_baca",
+        "GET",
+        "commentThreads",
+        {
+          part: "snippet,replies",
+          videoId,
+          order: "time",
+          textFormat: "plainText",
+          maxResults: String(Math.min(100, Math.max(1, maxResults))),
+          pageToken,
+        },
+        DaftarThreadSchema,
+      );
+      return { thread: r.items.map(keThread), nextPageToken: r.nextPageToken ?? null };
+    },
+
     async threadMenurutId(ids) {
       if (ids.length === 0) return [];
       if (ids.length > 50) throw new Error("commentThreads.list: maksimal 50 ID per panggilan");
@@ -291,7 +325,16 @@ export function buatKlienYouTube(opsi: OpsiKlienYouTube): KlienYouTube {
       if (ids.length === 0) return [];
       if (ids.length > 50) throw new Error("videos.list: maksimal 50 ID per panggilan");
       const r = await panggil("videos.list", "komentar_baca", "GET", "videos", { part: "snippet", id: ids.join(",") }, DaftarVideoSchema);
-      return r.items.map((v) => ({ id: v.id, judul: v.snippet.title, publishedAt: v.snippet.publishedAt ?? null }));
+      return r.items.map((v) => {
+        const th = v.snippet.thumbnails;
+        return {
+          id: v.id,
+          judul: v.snippet.title,
+          publishedAt: v.snippet.publishedAt ?? null,
+          channelId: v.snippet.channelId ?? null,
+          thumbnailUrl: th?.medium?.url ?? th?.default?.url ?? null,
+        };
+      });
     },
 
     async aturStatusModerasi(ids, status, o = {}) {
