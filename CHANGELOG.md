@@ -2,6 +2,23 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-16 — Persiapan mode sungguhan (channel YouTube asli)
+
+### Ditambahkan
+- `pnpm cek:env`: memeriksa `.env` sebelum mode sungguhan. Format setiap variabel, lalu koneksi ke database, Secret key Supabase, login Google di Supabase, Client ID/secret Google, dan Jev. Hanya nama variabel dan petunjuk yang dicetak, tidak pernah nilainya. `--offline` untuk cek format saja.
+- `SUPABASE_DB_PASSWORD`: URI Session pooler dari Supabase boleh ditempel apa adanya dengan `[YOUR-PASSWORD]`. Worker menggantinya dengan kata sandi yang sudah di-encode.
+- Panduan klik demi klik untuk kreator: [panduan-mode-sungguhan.md](docs/panduan-mode-sungguhan.md).
+- Dokumen: [0008 mode sungguhan di komputer kreator](docs/keputusan/0008-mode-sungguhan-lokal.md).
+
+### Diubah
+- Worker menolak `DATABASE_URL` port 6543 (Transaction pooler) dengan pesan yang menyuruh memilih Session pooler.
+- Galat YouTube `accessNotConfigured` kini dikenali (kategori `api_nonaktif`): saat menghubungkan channel dan di hasil Cek video, kreator diberi tahu untuk mengaktifkan YouTube Data API v3.
+- Pesan kuota habis di halaman Mulai menyebut jam reset musim panas AS (14.00 WIB).
+- `.env.example` dan bagian penyiapan di [fase 2](docs/fase-2-youtube-dasbor.md): kedua migrasi, Session pooler, Redirect URL `http://localhost:3000/**`, client secret Google yang hanya tampil sekali.
+
+### Infrastruktur
+- Project Supabase "JudolGuard" (paket gratis, Singapura) dibuat dan kedua migrasi dipasang. Skemanya dicocokkan dengan database uji lokal: sepuluh sidik md5 (kolom, constraint, index, policy, grant, fungsi, trigger, RLS) identik.
+
 ## 2026-12-16 — Fitur "Cek video"
 
 ### Ditambahkan

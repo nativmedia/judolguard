@@ -47,7 +47,8 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, web berjalan dalam **mode demo**: data contoh 
 
 ## Hasil uji
 
-- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 154 tes lulus (setelah fitur Cek video). Tanpa Postgres: 131 lulus, 23 dilewati (RLS dan repo worker).
+- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 170 tes lulus (setelah pemeriksa `cek:env`). Tanpa Postgres: 147 lulus, 23 dilewati (RLS dan repo worker).
+- `pnpm cek:env` dijalankan dengan nilai palsu: database uji lokal tersambung, Google menjawab `invalid_client` untuk client palsu, Jev menjawab 401 untuk kunci palsu, dan tidak ada nilai rahasia yang tercetak.
 - `pnpm typecheck`: lulus (termasuk `next typegen` untuk web).
 - `pnpm build:web` dalam mode demo: lulus, semua halaman terkompilasi. Langkah ini juga ada di CI.
 - Worker dijalankan sebentar terhadap database kosong: empat jadwal pg-boss terdaftar (`jadwal-komentar`, `analisis-tertunda`, `eksekusi-aksi`, `bersihkan-data`). Jadwal kelima, `periksa-video`, ditambahkan bersama fitur Cek video.
@@ -56,39 +57,46 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, web berjalan dalam **mode demo**: data contoh 
 
 ## Yang perlu disiapkan untuk mencoba dengan channel sungguhan
 
-Semua nilai rahasia diisi di `.env` di root repo (salin dari `.env.example`). Web, worker, dan skrip membaca file yang sama. Jangan kirim isinya ke siapa pun.
+Panduan klik demi klik untuk kreator (tanpa terminal): [panduan-mode-sungguhan.md](panduan-mode-sungguhan.md). Ringkasan teknisnya di bawah. Keputusan konfigurasi: [0008](keputusan/0008-mode-sungguhan-lokal.md).
+
+Semua nilai rahasia diisi di `.env` di root repo (salin dari `.env.example`). Web, worker, dan skrip membaca file yang sama. Jangan kirim isinya ke siapa pun. Setelah diisi, jalankan `pnpm cek:env`: format setiap variabel dan koneksi ke database, Supabase, Google, dan Jev diperiksa, dan yang dicetak hanya nama variabel serta petunjuk (`--offline` untuk cek format saja).
 
 ### 1. Supabase
-1. Buat project. Simpan URL, anon key, service role key, dan connection string Postgres langsung (port 5432, bukan pooler 6543).
-2. Jalankan `supabase/migrations/20261216000000_awal.sql` di SQL Editor (atau `supabase db push`).
+1. Buat project. Simpan URL, Publishable key, Secret key (`sb_secret_...`), dan kata sandi database.
+2. Jalankan kedua migrasi berurutan di SQL Editor (atau `supabase db push`): `20261216000000_awal.sql`, lalu `20261216010000_cek_video.sql`.
 3. Authentication > Sign In / Providers > Google: aktifkan, isi Client ID dan Client Secret dari langkah 2.
-4. Authentication > URL Configuration: Site URL = `APP_URL`, dan tambahkan `<APP_URL>/auth/callback` ke Redirect URLs (untuk lokal: `http://localhost:3000/auth/callback`).
+4. Authentication > URL Configuration: Site URL = `APP_URL`, dan tambahkan `<APP_URL>/**` ke Redirect URLs (untuk lokal: `http://localhost:3000/**`; mencakup `/auth/callback?lanjut=…`).
+5. `DATABASE_URL` untuk worker: Connect > **Session pooler** (port 5432). Koneksi langsung `db.<ref>.supabase.co` hanya IPv6 sehingga gagal di kebanyakan jaringan rumahan, dan Transaction pooler (6543) tidak mendukung LISTEN dan pg-boss. URI boleh ditempel apa adanya dengan `[YOUR-PASSWORD]` bila `SUPABASE_DB_PASSWORD` diisi.
 
 ### 2. Google Cloud
-1. Buat project, aktifkan **YouTube Data API v3**.
+1. Buat project, aktifkan **YouTube Data API v3**. Bila lupa, YouTube menjawab `accessNotConfigured` dan JudolGuard menampilkan petunjuk mengaktifkannya.
 2. Google Auth Platform:
-   - **Branding**: nama aplikasi, homepage `APP_URL`, kebijakan privasi `<APP_URL>/privasi`, ketentuan `<APP_URL>/ketentuan`, domain terotorisasi.
+   - **Branding**: nama aplikasi dan email dukungan. Homepage `APP_URL`, kebijakan privasi `<APP_URL>/privasi`, ketentuan `<APP_URL>/ketentuan`, dan domain terotorisasi baru wajib saat aplikasi diajukan verifikasi.
    - **Audience**: External. Selama status "Testing", tambahkan akun Google penguji.
    - **Data Access**: `openid`, `userinfo.email`, `userinfo.profile`, dan `https://www.googleapis.com/auth/youtube.force-ssl`.
    - **Clients**: buat OAuth client tipe Web application.
      - Authorized JavaScript origins: `APP_URL` (dan `http://localhost:3000`).
      - Authorized redirect URIs: `https://<ref-project>.supabase.co/auth/v1/callback` dan `<APP_URL>/api/youtube/callback` (dan `http://localhost:3000/api/youtube/callback`).
+   - Client secret hanya ditampilkan sekali saat dibuat ([sumber](https://support.google.com/cloud/answer/15549257)). Bila hilang, tambahkan secret baru di halaman client.
 3. Penting selama status "Testing": Google memberi refresh token yang **kedaluwarsa dalam 7 hari** bila scope-nya lebih dari nama, email, dan profil ([sumber](https://developers.google.com/identity/protocols/oauth2#expiration)). JudolGuard akan menandai channel "perlu dihubungkan ulang". Untuk pemakaian sungguhan, aplikasi harus dipublikasikan dan lolos verifikasi scope sensitif (Fase 4).
 
 ### 3. `.env`
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Publishable key), `SUPABASE_SERVICE_ROLE_KEY` (Secret key)
+- `DATABASE_URL` (Session pooler) dan `SUPABASE_DB_PASSWORD`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 - `TOKEN_ENC_KEY`: buat dengan `openssl rand -base64 32`. Harus sama di web dan worker.
 - `APP_URL`, `KONTAK_EMAIL` (alamat kontak di halaman privasi dan ketentuan)
 - `OPENCODE_API_KEY` (worker)
+- `JUDOLGUARD_DEMO` dikosongkan.
 
 ### 4. Menjalankan
 ```bash
+pnpm cek:env       # periksa .env (hanya nama variabel dan status yang dicetak)
 pnpm dev:web       # web di http://localhost:3000
-pnpm dev:worker    # worker (butuh DATABASE_URL langsung)
+pnpm dev:worker    # worker (butuh DATABASE_URL session mode)
 ```
 
-Untuk production: web di Vercel (atau host Node lain), worker di host yang selalu menyala (Railway, Fly, VPS) dengan koneksi Postgres langsung. Panduan deploy lengkap ada di Fase 4.
+Untuk production: web di Vercel (atau host Node lain), worker di host yang selalu menyala (Railway, Fly, VPS) dengan koneksi Postgres session mode. Panduan deploy lengkap ada di Fase 4.
 
 ## Batasan yang diketahui
 

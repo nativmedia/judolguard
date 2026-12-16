@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts"
+    "start": "tsx src/index.ts",
+    "cek-env": "tsx src/cek-env-cli.ts"
   },
   "dependencies": {
     "@judolguard/core": "workspace:*",

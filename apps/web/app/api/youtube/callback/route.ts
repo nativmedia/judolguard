@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.error("[youtube] channels.list gagal:", e instanceof Error ? e.message : "tidak diketahui");
     if (e instanceof YouTubeError && e.kategori === "kuota_habis") return gagal("kuota");
+    if (e instanceof YouTubeError && e.kategori === "api_nonaktif") return gagal("api_nonaktif");
     if (e instanceof YouTubeError && (e.kategori === "channel_bermasalah" || e.kategori === "tanpa_izin")) {
       return gagal("channel");
     }

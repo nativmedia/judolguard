@@ -17,7 +17,9 @@ const GALAT: Record<string, string> = {
   tanpa_refresh: "Google tidak memberi akses jangka panjang. Hubungkan lagi dan setujui semua izin.",
   tanpa_channel: "Akun Google yang dipilih belum punya channel YouTube. Pilih akun (atau akun brand) yang memiliki channel.",
   milik_lain: "Channel ini sudah terhubung ke akun JudolGuard lain.",
-  kuota: "Kuota YouTube API hari ini sedang habis. Coba lagi setelah pukul 15.00 WIB.",
+  kuota: "Kuota YouTube API hari ini sedang habis. Coba lagi setelah pukul 15.00 WIB (14.00 WIB saat musim panas AS).",
+  api_nonaktif:
+    "YouTube Data API v3 belum diaktifkan di project Google Cloud aplikasi ini. Aktifkan di Google Cloud Console > APIs & Services > Library, lalu hubungkan lagi.",
   channel: "YouTube menolak akses ke channel ini (channel ditangguhkan atau akun tidak punya izin).",
   state: "Sesi penghubungan kedaluwarsa. Silakan ulangi.",
   sesi: "Sesi login berubah di tengah proses. Silakan ulangi.",

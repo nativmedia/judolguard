@@ -5,6 +5,7 @@ import {
   KuotaTidakCukupError,
   PencatatKuota,
   PenyimpananKuotaMemori,
+  pesanGalat,
   YouTubeError,
 } from "../src/index.js";
 
@@ -162,6 +163,16 @@ describe("klien YouTube", () => {
     expect(e.kategori).toBe("kuota_habis");
     expect((await kuota.ringkasan()).habis).toBe(true);
     await expect(yt.daftarThread({ ytChannelId: "UC" })).rejects.toBeInstanceOf(KuotaTidakCukupError);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("accessNotConfigured -> api_nonaktif dengan petunjuk mengaktifkan API, tidak diulang", async () => {
+    const { yt, f } = siapkan([galatGoogle(403, "accessNotConfigured")]);
+    const e = await yt.daftarThread({ ytChannelId: "UC" }).catch((x) => x);
+    expect(e).toBeInstanceOf(YouTubeError);
+    expect(e.kategori).toBe("api_nonaktif");
+    expect(e.bisaDiulang).toBe(false);
+    expect(pesanGalat(e)).toMatch(/YouTube Data API v3 belum aktif/);
     expect(f).toHaveBeenCalledTimes(1);
   });
 

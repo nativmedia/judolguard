@@ -15,7 +15,8 @@
     "eval:offline": "tsx scripts/eval/run.ts --offline",
     "dev:web": "pnpm --filter @judolguard/web dev",
     "dev:worker": "pnpm --filter @judolguard/worker dev",
-    "build:web": "pnpm --filter @judolguard/web build"
+    "build:web": "pnpm --filter @judolguard/web build",
+    "cek:env": "pnpm --filter @judolguard/worker cek-env"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

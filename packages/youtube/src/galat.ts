@@ -1,6 +1,7 @@
 /**
  * Pemetaan error YouTube Data API v3 ke kategori yang bisa ditindaklanjuti worker.
- * Sumber: https://developers.google.com/youtube/v3/docs/errors (dicek 16 Des 2026).
+ * Sumber: https://developers.google.com/youtube/v3/docs/errors (dicek 16 Des 2026) dan
+ * https://developers.google.com/youtube/v3/docs/core_errors (accessNotConfigured, dicek 16 Des 2026).
  */
 import { z } from "zod";
 
@@ -13,6 +14,11 @@ export type KategoriGalat =
   | "token"
   /** forbidden / insufficientPermissions: akun tidak berhak memoderasi channel ini. */
   | "tanpa_izin"
+  /**
+   * accessNotConfigured (403): YouTube Data API v3 belum diaktifkan di project Google Cloud,
+   * atau project diblokir/ditandai untuk dihapus. Masalah konfigurasi pemilik aplikasi, bukan channel.
+   */
+  | "api_nonaktif"
   /** Channel/akun ditangguhkan, ditutup, atau akun bukan channel. */
   | "channel_bermasalah"
   | "komentar_nonaktif"
@@ -39,6 +45,7 @@ const PETA_ALASAN: Record<string, KategoriGalat> = {
   userRateLimitExceeded: "batas_laju",
   authorizationRequired: "token",
   authError: "token",
+  accessNotConfigured: "api_nonaktif",
   forbidden: "tanpa_izin",
   insufficientPermissions: "tanpa_izin",
   channelSuspended: "channel_bermasalah",
@@ -110,6 +117,8 @@ export function pesanGalat(e: YouTubeError): string {
       return "Sesi YouTube kedaluwarsa. Akan diperbarui otomatis.";
     case "tanpa_izin":
       return "Akun Google ini tidak punya izin memoderasi komentar di channel tersebut.";
+    case "api_nonaktif":
+      return "YouTube Data API v3 belum aktif di project Google Cloud aplikasi ini. Aktifkan di Google Cloud Console > APIs & Services > Library.";
     case "channel_bermasalah":
       return "Channel atau akun YouTube sedang ditangguhkan/ditutup, atau akun belum punya channel.";
     case "komentar_nonaktif":
