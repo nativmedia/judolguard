@@ -1,6 +1,6 @@
 # 0001 — Status YouTube untuk "hapus" komentar video
 
-Status: **diusulkan** (menunggu pilihan pemilik produk). Tanggal 2026-12-16.
+Status: **diputuskan** 2026-12-16 oleh pemilik produk. Pilihan: `heldForReview`.
 
 ## Konteks
 
@@ -8,17 +8,18 @@ Status: **diusulkan** (menunggu pilihan pemilik produk). Tanggal 2026-12-16.
 
 > After a comment's moderation status is set to `rejected`, it can't be changed to `published`.
 
-`banAuthor=true` hanya valid bersama `rejected`. Biaya kuota sama (50 unit per call, maksimal 50 ID).
+`banAuthor=true` hanya valid bersama `rejected`. Biaya kuota sama: 50 unit per call, maksimal 50 ID.
 Sumber: https://developers.google.com/youtube/v3/docs/comments/setModerationStatus
 
-## Pilihan
+## Keputusan
 
-1. `heldForReview`: komentar hilang dari publik dan bisa dipulihkan ke `published`.
-2. `rejected`: permanen. Tidak bisa dipulihkan, tapi bisa sekaligus ban penulis.
-3. Pengaturan per kreator: bawaan `heldForReview`, dan kreator boleh memilih `rejected`.
+- **Hapus otomatis** dan tombol **Hapus** di antrean review memakai `heldForReview`. Komentar hilang dari publik, tetap ada di tab "Ditahan untuk ditinjau" di YouTube Studio, dan tombol **Pulihkan** mengembalikannya ke `published`.
+- Tidak ada pengaturan per kreator untuk beralih ke `rejected` pada hapus otomatis.
+- Status `rejected` hanya dipakai bila kreator **sendiri** menekan "Hapus + Ban" atau "Ban", atau saat auto-ban yang ia aktifkan terpicu. Hanya dengan `rejected` YouTube mengizinkan `banAuthor`. Komentar ini tidak bisa dipulihkan, dan UI wajib menjelaskannya sebelum aksi dijalankan.
 
-## Usulan
+Pilihan lain yang dipertimbangkan: selalu `rejected` (permanen, salah hapus tidak bisa dipulihkan) dan pengaturan per kreator (menambah satu opsi lagi di UI).
 
-Opsi 3. Tombol **Pulihkan** di aplikasi hanya bisa bekerja untuk komentar `heldForReview`. Untuk komentar `rejected`, UI menjelaskan bahwa YouTube tidak mengizinkan pemulihan. Aksi "Hapus + Ban" selalu memakai `rejected` + `banAuthor`.
+## Akibat ke desain
 
-Live chat tidak terpengaruh: `liveChatMessages.delete` memang menghapus pesan.
+- Kolom `channel_settings.aksi_komentar` dihapus dari rencana skema.
+- Live chat tidak terpengaruh: `liveChatMessages.delete` memang menghapus pesan, jadi live chat tidak punya fitur Pulihkan.

@@ -2,6 +2,12 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-16 — Keputusan status hapus komentar
+
+### Diubah
+- [docs/keputusan/0001](docs/keputusan/0001-status-hapus-komentar.md) diputuskan: hapus komentar video memakai `heldForReview` agar bisa dipulihkan. `rejected` hanya untuk Ban dan auto-ban.
+- [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md): kolom `channel_settings.aksi_komentar` dihapus dari rencana skema.
+
 ## 2026-12-16 — Fase 1: deteksi
 
 ### Ditambahkan

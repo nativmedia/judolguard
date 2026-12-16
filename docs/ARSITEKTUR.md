@@ -9,7 +9,7 @@ Disusun 16 Des 2026 setelah membaca dokumentasi TypeSafe (llms.txt, API, State, 
 ### YouTube Data API v3
 | Hal | Fakta dari dokumentasi resmi | Dampak ke desain |
 |---|---|---|
-| `comments.setModerationStatus` | Status: `heldForReview`, `published`, `rejected`. Maks **50 ID per call**. `banAuthor=true` hanya bila `rejected`. **"After a comment's moderation status is set to `rejected`, it can't be changed to `published`."** Menolak komentar induk juga menyembunyikan semua balasannya. Scope `youtube.force-ssl`. Biaya **50 unit**. | `rejected` **tidak bisa dipulihkan**. Usulan: "hapus otomatis" = `heldForReview` (hilang dari publik, bisa dipulihkan). `rejected` hanya untuk aksi permanen/ban. Lihat Keputusan A. |
+| `comments.setModerationStatus` | Status: `heldForReview`, `published`, `rejected`. Maks **50 ID per call**. `banAuthor=true` hanya bila `rejected`. **"After a comment's moderation status is set to `rejected`, it can't be changed to `published`."** Menolak komentar induk juga menyembunyikan semua balasannya. Scope `youtube.force-ssl`. Biaya **50 unit**. | `rejected` **tidak bisa dipulihkan**. Diputuskan: "hapus" = `heldForReview` (hilang dari publik, bisa dipulihkan). `rejected` hanya untuk aksi ban. Lihat docs/keputusan/0001. |
 | `commentThreads.list` | `allThreadsRelatedToChannelId` + `order=time`, maks 100/halaman, **1 unit**. `moderationStatus=heldForReview` butuh OAuth pemilik. Komentar di postingan komunitas tidak ikut. | Polling murah per channel. Balasan (reply) tidak semuanya ikut → ambil via `comments.list?parentId=` (1 unit) bila `totalReplyCount` bertambah. |
 | Live chat | `liveChatMessages.streamList` (server-streaming, latensi rendah) tersedia. Stream ditutup server tiap **~10 detik**, lalu buka lagi dengan `nextPageToken`. **5 unit per call** (sama dengan `list`). | Satu live ≈ 6 call/menit ≈ **1.800 unit/jam**. |
 | Hapus/ban live | `liveChatMessages.delete` **20 unit**. `liveChatBans.insert` **200 unit** (permanent atau temporary + `banDurationSeconds`). | Ban mahal → auto-ban hanya setelah N pelanggaran, dan dihitung ketat oleh pencatat kuota. |
@@ -110,7 +110,6 @@ channels         (id, owner_id → profiles, yt_channel_id unik, judul, thumbnai
 channel_secrets  (channel_id PK, refresh_token_enc bytea, iv, tag, scopes text[], updated_at)  -- tanpa policy RLS
 channel_settings (channel_id PK, mode 'auto'|'review'|'dry_run',
                   ambang_hapus 0.90, ambang_review 0.60, ambang_membahas 0.30,
-                  aksi_komentar 'heldForReview'|'rejected',
                   live_aktif bool, auto_ban bool, auto_ban_setelah int 3)
 word_rules       (id, channel_id, jenis 'blocklist'|'allowlist'|'prafilter',
                   cocok 'persis'|'mengandung'|'regex', target 'teks'|'penulis', pola, created_at)
