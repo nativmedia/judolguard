@@ -103,6 +103,26 @@ describe("pindai komentar", () => {
     expect(repo.keputusan.find((x) => x.messageId === baru.id)!.status).toBe("antre");
   });
 
+  it("komentar lama yang sudah dibersihkan (>30 hari) tidak dianalisis ulang", async () => {
+    const { repo, yt } = siapkanKanal();
+    let kini = new Date(T0 + 20 * 60_000);
+    const { deps } = buatDeps({ repo, yt, sekarang: () => kini });
+    deps.opsi.tumpangTindihMenit = 0;
+    await pindaiKomentar(deps, "ch1");
+
+    // 40 hari kemudian: pembersihan sudah menghapus semua pesan, tapi thread t1 masih ramai.
+    kini = new Date(T0 + 40 * 86_400_000);
+    repo.pesan = [];
+    repo.thread.get("t1")!.aktif = kini.getTime();
+    yt.thread[0]!.balasan.push(k("t1.d", "[judol] main di sini pasti jp", 40 * 24 * 60 - 5));
+    yt.panggilan = [];
+    const h = await pindaiKomentar(deps, "ch1");
+
+    // Hanya balasan baru; t1.a, t1.c, dan t3 (terbit 40 hari lalu) tidak disimpan ulang.
+    expect(h.pesanBaru).toBe(1);
+    expect(repo.pesan.map((p) => p.ytId)).toEqual(["t1.d"]);
+  });
+
   it("mode dry_run hanya mencatat; mode review masuk antrean review", async () => {
     const a = siapkanKanal({ mode: "dry_run" });
     await pindaiKomentar(buatDeps({ repo: a.repo, yt: a.yt }).deps, "ch1");

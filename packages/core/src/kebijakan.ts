@@ -6,7 +6,7 @@
  * mengubah ambang tidak perlu memanggil Jev ulang.
  */
 import { z } from "zod";
-import type { SkorJev } from "./klasifikasi.js";
+import type { SkorJev } from "./klasifikasi";
 
 export const PengaturanKebijakanSchema = z
   .object({

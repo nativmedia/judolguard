@@ -123,8 +123,13 @@ export async function pindaiKomentar(deps: DepsWorker, channelId: string): Promi
   // balasan thread baru sudah diambil; bila tidak, cek ulang berikutnya yang akan melengkapinya.
   if (hasil.tuntas) for (const t of threadDisimpan) t.balasanTerperiksa = t.totalReplyCount;
   await repo.simpanThread(channelId, threadDisimpan);
+  // Setelah pemindaian pertama, komentar lama yang tidak ada di database berarti sudah pernah
+  // diproses lalu terhapus oleh pembersihan 30 hari. Jangan dianalisis ulang: komentar yang dulu
+  // dipulihkan kreator bisa tersembunyi lagi, dan Jev dibayar dua kali. (Keputusan 0005)
+  const batasUmur = channel.cursorKomentar ? sekarang.getTime() - opsi.batasUmurKomentarHari * 86_400_000 : null;
   const unik = new Map<string, PesanBaru>();
   for (const k of komentar) {
+    if (batasUmur !== null && keWaktu(k.publishedAt) < batasUmur) continue;
     const p = kePesanBaru(channel, k);
     if (p) unik.set(p.ytId, p);
   }

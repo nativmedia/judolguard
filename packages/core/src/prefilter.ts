@@ -6,7 +6,7 @@
  * memutus "hapus" tanpa memanggil Jev (lihat kebijakan.ts).
  */
 import { z } from "zod";
-import { normalisasi, type HasilNormalisasi } from "./normalize.js";
+import { normalisasi, type HasilNormalisasi } from "./normalize";
 
 export const AturanKataSchema = z.object({
   id: z.string().optional(),

@@ -9,8 +9,8 @@
  * - channels.list, videos.list
  */
 import { z } from "zod";
-import { bacaGalat, YouTubeError } from "./galat.js";
-import type { MethodYouTube, PencatatKuota, Prioritas, TiketKuota } from "./kuota.js";
+import { bacaGalat, YouTubeError } from "./galat";
+import type { MethodYouTube, PencatatKuota, Prioritas, TiketKuota } from "./kuota";
 
 export const URL_API_BAWAAN = "https://youtube.googleapis.com/youtube/v3";
 

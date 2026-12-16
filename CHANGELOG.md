@@ -2,6 +2,29 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-16 — Fase 2 (bagian 2): aplikasi web, retensi data
+
+### Ditambahkan
+- `apps/web` (Next.js 16, Tailwind v4, komponen gaya shadcn/ui, mode terang/gelap, bahasa Indonesia):
+  - Landing, `/masuk` (login Google lewat Supabase Auth), `/onboarding` (hubungkan channel, mode, ketegasan).
+  - `/dasbor` (statistik, grafik harian dengan tampilan tabel), `/aksi` (riwayat dengan filter, Pulihkan/Hapus/Ban penulis), `/review` (Setujui/Hapus/Hapus + Ban, massal), `/pengaturan` (ambang, auto-ban, daftar kata dan penulis, hubungkan ulang, putuskan channel).
+  - `/privasi` dan `/ketentuan` sesuai YouTube API Services Developer Policies III.A.
+  - Route OAuth channel `/api/youtube/hubungkan` dan `/api/youtube/callback` (state di cookie httpOnly, refresh token dienkripsi).
+  - Mode demo dengan data contoh bila Supabase belum diatur, atau dengan `JUDOLGUARD_DEMO=1`.
+- Fungsi SQL `pesan_kuota`, `tandai_kuota_habis` (pemesanan kuota atomik, dipakai web dan worker) dan `bersihkan_data_kedaluwarsa`, hanya untuk service role.
+- Worker: antrean harian `bersihkan-data` pukul 03.00 WIB.
+- CI: build web dalam mode demo.
+- Dokumen: [docs/fase-2-youtube-dasbor.md](docs/fase-2-youtube-dasbor.md), [0005 masa simpan data YouTube](docs/keputusan/0005-retensi-data.md), [0006 struktur aplikasi web](docs/keputusan/0006-aplikasi-web.md).
+
+### Diubah
+- Worker tidak menyimpan ulang komentar yang terbit lebih dari 28 hari lalu setelah pemindaian pertama, agar komentar yang sudah dibersihkan (dan mungkin dipulihkan kreator) tidak dianalisis lagi.
+- Web dan worker membaca satu file `.env` di root repo.
+- Impor relatif di `packages/*` ditulis tanpa ekstensi `.js` agar bisa dikompilasi Turbopack.
+- `pnpm typecheck` ikut memeriksa web (`next typegen` + `tsc`).
+
+### Tes
+- 139 tes lulus dengan Postgres (baru: retensi data, izin fungsi SQL, komentar lama tidak dianalisis ulang, validasi masukan web).
+
 ## 2026-12-16 — Fase 2 (bagian 1): database, paket YouTube, worker
 
 ### Ditambahkan

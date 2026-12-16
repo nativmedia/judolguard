@@ -1,4 +1,4 @@
-# JudolGuard — Rencana Arsitektur (draf untuk disetujui)
+# JudolGuard — Rencana Arsitektur (disetujui 16 Des 2026)
 
 Disusun 16 Des 2026 setelah membaca dokumentasi TypeSafe (llms.txt, API, State, Primitives, Noul, Choice, Score, Confidence, cookbook Twitch chat filter), halaman OpenCode Go, dan referensi resmi YouTube Data API v3 (commentThreads.list, comments.setModerationStatus, liveChatMessages.streamList, liveChatBans.insert, Quota Calculator).
 
@@ -139,13 +139,13 @@ Indeks: `messages(channel_id, created_at desc)`, `decisions(status, aksi)`, `quo
 
 ## 4. Urutan fase
 
-**Fase 1 — Deteksi (bisa dites tanpa YouTube)**
+**Fase 1 — Deteksi (bisa dites tanpa YouTube)** (selesai, lihat [fase-1-deteksi.md](fase-1-deteksi.md))
 - `packages/core`: normalize, prefilter, klien Jev (zod untuk request/respons, retry/backoff, timeout), decide.
 - Dataset ≥ 80 contoh (target ~120) berlabel dalam bahasa Indonesia sehari-hari: promosi judol (huruf fancy, emoji, spasi/titik, nama akun berisi situs), anti-judol, diskusi berita judol, spam lain (pinjol, investasi bodong, bot), komentar normal (termasuk yang menyebut "slot waktu", "pulau Dewata", "dewa banget").
 - `scripts/eval`: jalankan Jev → tabel FP/FN di ambang 0,5 s.d. 0,95, varian dengan/tanpa criteria, batch vs satuan, plus biaya token. Metrik utama: FP pada komentar normal/anti-judol = 0.
 - Unit test (vitest): normalisasi, kebijakan, pencatat kuota.
 
-**Fase 2 — YouTube komentar + dashboard**
+**Fase 2 — YouTube komentar + dashboard** (selesai, lihat [fase-2-youtube-dasbor.md](fase-2-youtube-dasbor.md))
 - Login Google (Supabase Auth). Hubungkan channel lewat OAuth terpisah (scope `youtube.force-ssl`, `access_type=offline`, `prompt=consent`) agar refresh token tersimpan terenkripsi.
 - Onboarding (mode, ambang), worker polling komentar (+ balasan), aksi moderasi batch 50 ID.
 - Dashboard, feed tindakan (Pulihkan/Ban), antrean review (massal), pengaturan, dry run. YouTube API di-mock di test.
@@ -155,6 +155,7 @@ Indeks: `messages(channel_id, created_at desc)`, `decisions(status, aksi)`, `quo
 
 **Fase 4 — Admin & rilis**
 - Admin: daftar kreator, pemakaian kuota per method/hari, biaya Jev, error terakhir. Polish UI.
+- Penyegaran metadata channel tiap ≤ 30 hari sesuai kebijakan YouTube ([keputusan 0005](keputusan/0005-retensi-data.md)).
 - README: deploy (Vercel + Supabase + worker di Railway/Fly), langkah verifikasi OAuth (scope sensitif) dan form kenaikan kuota YouTube.
 
 Di akhir tiap fase: test dijalankan, ringkasan, dan daftar yang perlu disiapkan.
@@ -163,5 +164,5 @@ Di akhir tiap fase: test dijalankan, ringkasan, dan daftar yang perlu disiapkan.
 
 ## 5. Yang perlu disiapkan (ringkas)
 - **Sekarang (Fase 1):** `.env` berisi `OPENCODE_API_KEY` di folder JudolGuard di komputer Anda. Container saya tidak bisa menjangkau `opencode.ai` (jaringannya dibatasi), jadi skrip evaluasi dijalankan di komputer Anda. Pilihan lain: izinkan host `opencode.ai` di pengaturan jaringan sesi.
-- **Fase 2:** project Supabase, project Google Cloud (YouTube Data API v3 aktif, OAuth client Web, consent screen), domain untuk homepage dan kebijakan privasi.
+- **Fase 2:** project Supabase, project Google Cloud (YouTube Data API v3 aktif, OAuth client Web, consent screen), domain untuk homepage dan kebijakan privasi. Langkah rinci: [fase-2-youtube-dasbor.md](fase-2-youtube-dasbor.md#yang-perlu-disiapkan-untuk-mencoba-dengan-channel-sungguhan).
 - **Fase 3–4:** host worker (Railway/Fly/VPS), pengajuan kenaikan kuota dan verifikasi OAuth.

@@ -347,6 +347,11 @@ export function buatRepoPg(sql: Sql): Repo {
         where id = any(${ids}::uuid[]) and status = 'antre'`;
     },
 
+    async bersihkanDataLama() {
+      const [r] = await sql<{ hasil: Record<string, number> }[]>`select public.bersihkan_data_kedaluwarsa() as hasil`;
+      return r?.hasil ?? {};
+    },
+
     async catatError(channelId, sumber, kode, pesan, konteks) {
       await sql`
         insert into error_log (channel_id, sumber, kode, pesan, konteks)
@@ -373,16 +378,9 @@ function keAnalisis(rows: readonly Record<string, unknown>[]): PesanAnalisis[] {
 export function buatPenyimpananKuotaPg(sql: Sql): PenyimpananKuota {
   return {
     async pesan(hariPt, unit, batasHarian, batasEfektif) {
-      // Dua pernyataan terpisah: di dalam satu pernyataan, UPDATE tidak bisa
-      // melihat baris yang baru di-INSERT oleh CTE (snapshot yang sama).
-      await sql`
-        insert into quota_harian (hari_pt, batas) values (${hariPt}::date, ${batasHarian})
-        on conflict (hari_pt) do update set batas = excluded.batas`;
-      const r = await sql`
-        update quota_harian set terpakai = terpakai + ${unit}
-        where hari_pt = ${hariPt}::date and habis_at is null and terpakai + ${unit} <= ${batasEfektif}
-        returning terpakai`;
-      return r.length > 0;
+      const [r] = await sql<{ ok: boolean }[]>`
+        select public.pesan_kuota(${hariPt}::date, ${unit}::int, ${batasHarian}::int, ${batasEfektif}::int) as ok`;
+      return r?.ok === true;
     },
     async catat(e: EntriKuota) {
       await sql`
@@ -390,9 +388,7 @@ export function buatPenyimpananKuotaPg(sql: Sql): PenyimpananKuota {
         values (${e.hariPt}::date, ${e.method}, ${e.unit}, ${e.channelId}, ${e.prioritas}, ${e.sukses}, ${e.kodeError})`;
     },
     async tandaiHabis(hariPt, batasHarian) {
-      await sql`
-        insert into quota_harian (hari_pt, batas, terpakai, habis_at) values (${hariPt}::date, ${batasHarian}, ${batasHarian}, now())
-        on conflict (hari_pt) do update set habis_at = now(), terpakai = greatest(quota_harian.terpakai, quota_harian.batas)`;
+      await sql`select public.tandai_kuota_habis(${hariPt}::date, ${batasHarian}::int)`;
     },
     async ringkasan(hariPt, batasHarian): Promise<RingkasanKuota> {
       const [r] = await sql<{ terpakai: number; batas: number; habis_at: Date | null }[]>`

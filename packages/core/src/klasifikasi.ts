@@ -7,9 +7,9 @@
  *  - ID pertanyaan tidak dikirim ke model, jadi kalimat pertanyaan harus lengkap;
  *  - kebijakan (ambang, aksi) ada di kode, bukan di pertanyaan.
  */
-import type { KlienJev, Pertanyaan, ResponsJev } from "./jev.js";
-import type { HasilNormalisasi } from "./normalize.js";
-import type { TandaPrafilter } from "./prefilter.js";
+import type { KlienJev, Pertanyaan, ResponsJev } from "./jev";
+import type { HasilNormalisasi } from "./normalize";
+import type { TandaPrafilter } from "./prefilter";
 
 export type JenisPesan = "komentar" | "live_chat";
 export type Kategori = "judol" | "spam_lain" | "normal";

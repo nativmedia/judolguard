@@ -10,9 +10,12 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @judolguard/web typecheck",
     "eval": "tsx scripts/eval/run.ts",
-    "eval:offline": "tsx scripts/eval/run.ts --offline"
+    "eval:offline": "tsx scripts/eval/run.ts --offline",
+    "dev:web": "pnpm --filter @judolguard/web dev",
+    "dev:worker": "pnpm --filter @judolguard/worker dev",
+    "build:web": "pnpm --filter @judolguard/web build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -18,6 +18,11 @@ export interface OpsiPemindaian {
   cekUlangHari: number;
   /** Maksimal thread yang dicek ulang per putaran (kelipatan 50 = 1 unit per 50). */
   maksThreadCekUlang: number;
+  /**
+   * Setelah pemindaian pertama, komentar yang terbit lebih dari N hari lalu tidak disimpan
+   * ulang. Harus lebih kecil dari masa simpan pesan (30 hari). Lihat keputusan 0005.
+   */
+  batasUmurKomentarHari: number;
   jevKonkurensi: number;
 }
 
@@ -29,6 +34,7 @@ export const OPSI_BAWAAN: OpsiPemindaian = {
   intervalCekUlangMenit: 10,
   cekUlangHari: 3,
   maksThreadCekUlang: 100,
+  batasUmurKomentarHari: 28,
   jevKonkurensi: 4,
 };
 

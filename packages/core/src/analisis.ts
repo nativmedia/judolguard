@@ -2,11 +2,11 @@
  * Pipeline lengkap untuk satu pesan: normalisasi -> pra-filter -> Jev -> kebijakan.
  * Dipakai worker (Fase 2/3) dan skrip evaluasi (Fase 1).
  */
-import type { KlienJev } from "./jev.js";
-import { normalisasi, type HasilNormalisasi } from "./normalize.js";
-import { prafilter, type AturanKataInput, type HasilPrafilter } from "./prefilter.js";
-import { klasifikasi, VARIAN_BAWAAN, type PesanMasuk, type SkorJev, type VarianPertanyaan } from "./klasifikasi.js";
-import { putuskan, type Keputusan, type PengaturanKebijakan } from "./kebijakan.js";
+import type { KlienJev } from "./jev";
+import { normalisasi, type HasilNormalisasi } from "./normalize";
+import { prafilter, type AturanKataInput, type HasilPrafilter } from "./prefilter";
+import { klasifikasi, VARIAN_BAWAAN, type PesanMasuk, type SkorJev, type VarianPertanyaan } from "./klasifikasi";
+import { putuskan, type Keputusan, type PengaturanKebijakan } from "./kebijakan";
 
 export interface KonteksAnalisis {
   klien: KlienJev;

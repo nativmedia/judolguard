@@ -31,3 +31,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm eval:offline
+      # Build web dalam mode demo (tanpa Supabase) untuk memastikan semua halaman terkompilasi.
+      - run: pnpm build:web
+        env:
+          JUDOLGUARD_DEMO: "1"
+          NEXT_TELEMETRY_DISABLED: "1"

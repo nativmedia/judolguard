@@ -180,4 +180,45 @@ describe.skipIf(!URL_UJI)("worker + Postgres", () => {
     expect(c!.status_berubah_at).not.toBeNull();
     expect(await deps.repo.channelJatuhTempo(2, 10)).toEqual([]);
   });
+
+  it("pembersihan data lama: komentar > 30 hari dan channel yang dicabut > 7 hari", async () => {
+    // Channel kedua yang masih aktif, dengan satu pesan lama dan satu pesan baru.
+    const [c2] = await sql<{ id: string }[]>`
+      insert into channels (owner_id, yt_channel_id, judul) values (${U1}, 'UCaktif', 'Kanal Aktif') returning id`;
+    const id2 = c2!.id;
+    await sql`insert into messages (channel_id, sumber, yt_id, teks_asli, teks_normal, created_at) values
+      (${id2}, 'komentar', 'lama1', 'lama', 'lama', now() - interval '31 days'),
+      (${id2}, 'komentar', 'baru1', 'baru', 'baru', now() - interval '1 day')`;
+    await sql`insert into videos (yt_video_id, channel_id, judul, updated_at) values
+      ('vLama', ${id2}, 'Video lama', now() - interval '40 days'), ('vBaru', ${id2}, 'Video baru', now())`;
+    await sql`insert into author_strikes (channel_id, author_channel_id, jumlah, terakhir_at) values
+      (${id2}, 'UClama', 1, now() - interval '31 days')`;
+    // Channel uji (ch) sudah "revoked" dari tes sebelumnya; mundurkan waktunya 8 hari.
+    await sql`update channels set status_berubah_at = now() - interval '8 days' where id = ${ch}`;
+
+    const hasil = await deps.repo.bersihkanDataLama();
+    expect(hasil).toMatchObject({ channel_dicabut: 1, video: 1, pelanggaran: 1 });
+    expect(hasil.pesan).toBeGreaterThanOrEqual(1);
+    expect(await sql`select 1 from channels where id = ${ch}`).toHaveLength(0);
+    const sisa = await sql<{ yt_id: string }[]>`select yt_id from messages where channel_id = ${id2} order by yt_id`;
+    expect(sisa.map((r) => r.yt_id)).toEqual(["baru1"]);
+    expect((await sql`select yt_video_id from videos where channel_id = ${id2}`).map((r) => r.yt_video_id)).toEqual(["vBaru"]);
+  });
+
+  it("fungsi kuota dan pembersihan tidak bisa dipanggil pengguna biasa", async () => {
+    const sebagaiPengguna = async (q: string) => {
+      try {
+        await sql.begin(async (tx) => {
+          await tx`set local role authenticated`;
+          await tx.unsafe(q);
+        });
+        return "berhasil";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    };
+    expect(await sebagaiPengguna("select public.pesan_kuota('2030-01-02'::date, 1, 100, 100)")).toMatch(/permission denied/);
+    expect(await sebagaiPengguna("select public.tandai_kuota_habis('2030-01-02'::date, 100)")).toMatch(/permission denied/);
+    expect(await sebagaiPengguna("select public.bersihkan_data_kedaluwarsa()")).toMatch(/permission denied/);
+  });
 });

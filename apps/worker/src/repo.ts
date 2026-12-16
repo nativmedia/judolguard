@@ -139,4 +139,6 @@ export interface Repo {
   tundaAntre(ids: string[], cobaLagiAt: Date, error: string | null): Promise<void>;
 
   catatError(channelId: string | null, sumber: string, kode: string | null, pesan: string, konteks?: unknown): Promise<void>;
+  /** Hapus data YouTube yang lebih tua dari 30 hari dan channel yang izinnya dicabut > 7 hari. */
+  bersihkanDataLama(): Promise<Record<string, number>>;
 }

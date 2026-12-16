@@ -6,11 +6,17 @@
  *   pindai-komentar   per channel (stately + singletonKey: tidak dobel per channel)
  *   eksekusi-aksi     singleton: ubah status komentar di YouTube (tiap menit + saat ada NOTIFY)
  *   analisis-tertunda tiap 5 menit: ulangi analisis pesan yang sempat gagal (mis. Jev down)
+ *   bersihkan-data    tiap hari 03.00 WIB: hapus data YouTube > 30 hari (kebijakan YouTube API)
  *
  * Web memanggil fungsi ajukan_aksi() yang mengirim NOTIFY judolguard_aksi; worker LISTEN
  * dan langsung menjalankan eksekusi agar "Pulihkan" terasa cepat.
  */
-import "dotenv/config";
+import { fileURLToPath } from "node:url";
+import { config as muatEnv } from "dotenv";
+// .env di folder kerja dulu, lalu .env di root monorepo (satu file untuk web, worker, dan skrip).
+// dotenv tidak menimpa variabel yang sudah ada, jadi env dari platform hosting tetap menang.
+muatEnv();
+muatEnv({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
 import postgres from "postgres";
 import { PgBoss } from "pg-boss";
 import { buatKlienJev } from "@judolguard/core";
@@ -29,6 +35,7 @@ const ANTRE = {
   pindai: "pindai-komentar",
   eksekusi: "eksekusi-aksi",
   tertunda: "analisis-tertunda",
+  bersihkan: "bersihkan-data",
 } as const;
 
 async function utama() {
@@ -66,6 +73,8 @@ async function utama() {
   await boss.schedule(ANTRE.jadwal, "* * * * *");
   await boss.schedule(ANTRE.eksekusi, "* * * * *");
   await boss.schedule(ANTRE.tertunda, "*/5 * * * *");
+  await boss.createQueue(ANTRE.bersihkan, { policy: "singleton", retryLimit: 2, retryDelay: 600, expireInSeconds: 1800 });
+  await boss.schedule(ANTRE.bersihkan, "0 20 * * *"); // 20.00 UTC = 03.00 WIB
 
   await boss.work(ANTRE.jadwal, async () => {
     const ids = await repo.channelJatuhTempo(env.INTERVAL_KOMENTAR_MENIT, env.MAKS_CHANNEL_PER_PUTARAN);
@@ -89,6 +98,11 @@ async function utama() {
     const h = await analisisDaftar(deps, pesan);
     log.info("analisis tertunda", { ...h });
     if (h.antre > 0) await boss.send(ANTRE.eksekusi, {});
+  });
+
+  await boss.work(ANTRE.bersihkan, async () => {
+    const hasil = await repo.bersihkanDataLama();
+    log.info("pembersihan data lama", hasil);
   });
 
   // Permintaan dari web (ajukan_aksi) -> eksekusi segera.

@@ -380,6 +380,82 @@ end;
 $$;
 
 -- =====================================================================
+-- Kuota YouTube: dipakai worker dan server web (service role saja)
+-- =====================================================================
+-- Pesan unit secara atomik. True bila berhasil (tidak melewati batas efektif prioritas
+-- dan hari itu belum ditandai habis). Lihat docs/keputusan/0003.
+create function public.pesan_kuota(p_hari date, p_unit integer, p_batas integer, p_batas_efektif integer)
+returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.quota_harian (hari_pt, batas) values (p_hari, p_batas)
+  on conflict (hari_pt) do update set batas = excluded.batas;
+  update public.quota_harian set terpakai = terpakai + p_unit
+  where hari_pt = p_hari and habis_at is null and terpakai + p_unit <= p_batas_efektif;
+  return found;
+end;
+$$;
+
+-- YouTube membalas quotaExceeded: tandai hari itu habis untuk semua prioritas.
+create function public.tandai_kuota_habis(p_hari date, p_batas integer) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.quota_harian (hari_pt, batas, terpakai, habis_at) values (p_hari, p_batas, p_batas, now())
+  on conflict (hari_pt) do update
+    set habis_at = now(), terpakai = greatest(public.quota_harian.terpakai, public.quota_harian.batas);
+$$;
+
+-- =====================================================================
+-- Retensi data (YouTube API Services Developer Policies III.D dan III.E.4):
+-- data API (komentar, penulis, judul video) disimpan maksimal 30 hari; data channel
+-- yang izinnya dicabut dihapus paling lambat 30 hari setelah pencabutan (di sini 7 hari).
+-- Dijalankan worker sekali sehari. Lihat docs/keputusan/0005.
+-- =====================================================================
+create function public.bersihkan_data_kedaluwarsa(p_hari integer default 30, p_hari_dicabut integer default 7)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_channel integer;
+  v_pesan integer;
+  v_thread integer;
+  v_video integer;
+  v_strike integer;
+  v_galat integer;
+  v_ledger integer;
+begin
+  delete from public.channels
+  where status = 'revoked'
+    and coalesce(status_berubah_at, updated_at) < now() - make_interval(days => p_hari_dicabut);
+  get diagnostics v_channel = row_count;
+
+  -- Menghapus pesan ikut menghapus keputusan dan log keputusannya (cascade).
+  delete from public.messages where created_at < now() - make_interval(days => p_hari);
+  get diagnostics v_pesan = row_count;
+
+  delete from public.comment_threads where aktif_terakhir_at < now() - make_interval(days => p_hari);
+  get diagnostics v_thread = row_count;
+
+  delete from public.videos where updated_at < now() - make_interval(days => p_hari);
+  get diagnostics v_video = row_count;
+
+  delete from public.author_strikes where terakhir_at < now() - make_interval(days => p_hari);
+  get diagnostics v_strike = row_count;
+
+  delete from public.error_log where created_at < now() - make_interval(days => p_hari);
+  get diagnostics v_galat = row_count;
+
+  -- Ledger kuota tidak memuat data YouTube; disimpan 90 hari untuk dasbor admin.
+  delete from public.quota_ledger where created_at < now() - interval '90 days';
+  get diagnostics v_ledger = row_count;
+  delete from public.quota_harian where hari_pt < (now() - interval '90 days')::date;
+
+  return jsonb_build_object(
+    'channel_dicabut', v_channel, 'pesan', v_pesan, 'thread', v_thread, 'video', v_video,
+    'pelanggaran', v_strike, 'log_galat', v_galat, 'ledger_kuota', v_ledger
+  );
+end;
+$$;
+
+-- =====================================================================
 -- Hak akses
 -- =====================================================================
 alter table public.plans enable row level security;
@@ -417,6 +493,12 @@ to service_role;
 revoke all on function public.ajukan_aksi(uuid[], text) from public, anon;
 grant execute on function public.ajukan_aksi(uuid[], text) to authenticated, service_role;
 revoke all on function public.tangani_pengguna_baru() from public, anon, authenticated;
+revoke all on function public.pesan_kuota(date, integer, integer, integer) from public, anon, authenticated;
+revoke all on function public.tandai_kuota_habis(date, integer) from public, anon, authenticated;
+grant execute on function public.pesan_kuota(date, integer, integer, integer) to service_role;
+grant execute on function public.tandai_kuota_habis(date, integer) to service_role;
+revoke all on function public.bersihkan_data_kedaluwarsa(integer, integer) from public, anon, authenticated;
+grant execute on function public.bersihkan_data_kedaluwarsa(integer, integer) to service_role;
 
 -- plans: boleh dibaca semua pengguna yang masuk.
 grant select on public.plans to authenticated;

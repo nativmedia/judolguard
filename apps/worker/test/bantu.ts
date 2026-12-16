@@ -210,6 +210,9 @@ export class RepoMemori implements Repo {
       k.error = error;
     }
   }
+  async bersihkanDataLama() {
+    return {};
+  }
   async catatError(channelId: string | null, sumber: string, kode: string | null, pesan: string) {
     this.galat.push({ channelId, sumber, kode, pesan });
   }
