@@ -134,6 +134,8 @@ describe("cekFormat", () => {
 interface Skenario {
   supabaseRest?: number;
   googleAktif?: boolean;
+  /** Jawaban Supabase saat login Google dimulai. */
+  googleMulai?: "ok" | "tanpa_secret" | "client_lain";
   googleGalat?: string;
   jevStatus?: number;
   dbGalat?: unknown;
@@ -167,6 +169,17 @@ function depsTiruan(s: Skenario = {}): DepsCekOnline & { panggilan: string[] } {
       return st === 200 ? json(200, [{ id: "gratis" }]) : json(st, { message: `Invalid API key ${RAHASIA.servis}` });
     }
     if (url.endsWith("/auth/v1/settings")) return json(200, { external: { google: s.googleAktif ?? true, email: true } });
+    if (url.includes("/auth/v1/authorize?provider=google")) {
+      expect(init?.redirect).toBe("manual");
+      const mulai = s.googleMulai ?? "ok";
+      if (mulai === "tanpa_secret")
+        return json(400, { code: 400, error_code: "validation_failed", msg: "Unsupported provider: missing OAuth secret" });
+      const id = mulai === "client_lain" ? "9999-lain.apps.googleusercontent.com" : "1234-abc.apps.googleusercontent.com";
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `https://accounts.google.com/o/oauth2/auth?client_id=${id}&response_type=code&scope=email+profile` },
+      });
+    }
     if (url.startsWith("https://oauth2.googleapis.com/token")) {
       const galat = s.googleGalat ?? "invalid_grant";
       return json(galat === "invalid_grant" ? 400 : 401, { error: galat, error_description: `secret ${RAHASIA.clientSecret}` });
@@ -234,6 +247,16 @@ describe("cekOnline", () => {
     expect(online[2]!.pesan).toMatch(/Sign In \/ Providers/);
     expect(online[3]!.pesan).toMatch(/Client ID atau Client secret salah/);
     expect(online[4]!.pesan).toMatch(/OPENCODE_API_KEY ditolak/);
+  });
+
+  it("login Google aktif tetapi Client Secret belum diisi di Supabase", async () => {
+    const { online } = await jalankan(envLengkap(), { googleMulai: "tanpa_secret" });
+    expect(online[2]).toMatchObject({ status: "gagal", pesan: expect.stringMatching(/Client Secret belum diisi di Supabase/) });
+  });
+
+  it("Client ID di Supabase berbeda dengan GOOGLE_CLIENT_ID", async () => {
+    const { online } = await jalankan(envLengkap(), { googleMulai: "client_lain" });
+    expect(online[2]).toMatchObject({ status: "gagal", pesan: expect.stringMatching(/berbeda dengan GOOGLE_CLIENT_ID/) });
   });
 
   it("skema belum terpasang", async () => {

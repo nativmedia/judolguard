@@ -47,7 +47,7 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, web berjalan dalam **mode demo**: data contoh 
 
 ## Hasil uji
 
-- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 170 tes lulus (setelah pemeriksa `cek:env`). Tanpa Postgres: 147 lulus, 23 dilewati (RLS dan repo worker).
+- `pnpm test` dengan Postgres (`TEST_DATABASE_URL`): 173 tes lulus (setelah pemeriksa `cek:env` dan cek Client Secret di Supabase). Tanpa Postgres: 150 lulus, 23 dilewati (RLS dan repo worker).
 - `pnpm cek:env` dijalankan dengan nilai palsu: database uji lokal tersambung, Google menjawab `invalid_client` untuk client palsu, Jev menjawab 401 untuk kunci palsu, dan tidak ada nilai rahasia yang tercetak.
 - `pnpm typecheck`: lulus (termasuk `next typegen` untuk web).
 - `pnpm build:web` dalam mode demo: lulus, semua halaman terkompilasi. Langkah ini juga ada di CI.

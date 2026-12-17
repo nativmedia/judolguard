@@ -2,6 +2,12 @@
 
 Format: tanggal (WIB), ringkasan, tautan ke dokumen terkait.
 
+## 2026-12-17 — cek:env memeriksa Client Secret Google di Supabase
+
+### Diubah
+- `pnpm cek:env` kini mencoba memulai login Google di Supabase (`/auth/v1/authorize?provider=google`, tanpa mengikuti pengalihan). Dulu cukup "aktif" di `/auth/v1/settings`, sehingga Client Secret yang kosong di Supabase lolos dan kreator baru melihat `Unsupported provider: missing OAuth secret` saat login. Sekarang kasus itu, Client ID yang kosong, dan Client ID yang berbeda dengan `GOOGLE_CLIENT_ID` dilaporkan GAGAL dengan petunjuknya.
+- [Panduan mode sungguhan](docs/panduan-mode-sungguhan.md): arti pesan baru dan galat `missing OAuth secret` saat login. Sumber perilaku Supabase dicatat di [0008](docs/keputusan/0008-mode-sungguhan-lokal.md).
+
 ## 2026-12-16 — Persiapan mode sungguhan (channel YouTube asli)
 
 ### Ditambahkan

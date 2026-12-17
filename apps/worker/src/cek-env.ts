@@ -4,7 +4,8 @@
  * Dua tahap:
  *   1. format  : setiap variabel diisi dan bentuknya masuk akal (tanpa internet)
  *   2. online  : database tersambung dan skema terpasang, secret key Supabase diterima,
- *                login Google aktif di Supabase, Client ID/secret Google dikenali, Jev menjawab
+ *                login Google di Supabase aktif dan lengkap (Client ID + secret, coba mulai login),
+ *                Client ID/secret Google dikenali, Jev menjawab
  *
  * Laporan hanya memuat NAMA variabel, status, dan petunjuk. Nilai variabel tidak pernah dicetak,
  * dan pesan galat dari server luar tidak diteruskan apa adanya (bisa memuat potongan rahasia).
@@ -213,12 +214,50 @@ async function cekLoginGoogle(env: Env, deps: DepsCekOnline, formatOk: boolean):
     if (!res.ok) return gagal(nama, `Supabase menjawab HTTP ${res.status}: periksa NEXT_PUBLIC_SUPABASE_ANON_KEY`);
     const r = PengaturanAuthSchema.safeParse(await res.json());
     if (!r.success) return peringatan(nama, "jawaban Supabase tidak dikenali");
-    return r.data.external?.google === true
-      ? ok(nama, "aktif")
-      : gagal(nama, "belum aktif: Supabase > Authentication > Sign In / Providers > Google, isi Client ID dan secret, simpan");
+    if (r.data.external?.google !== true)
+      return gagal(nama, "belum aktif: Supabase > Authentication > Sign In / Providers > Google, isi Client ID dan secret, simpan");
+    return await cobaMulaiLoginGoogle(env, deps, dasar);
   } catch {
     return gagal(nama, "tidak bisa menghubungi Supabase: periksa internet dan NEXT_PUBLIC_SUPABASE_URL");
   }
+}
+
+const GalatAuthSchema = z.object({ msg: z.string().optional() });
+
+/**
+ * `/auth/v1/settings` hanya memberi tahu provider Google "aktif". Supabase baru memeriksa Client ID dan
+ * secret-nya saat login dimulai (ValidateOAuth di supabase/auth: "missing OAuth secret"), jadi kita mulai
+ * login tanpa mengikuti pengalihan: 302 ke accounts.google.com berarti lengkap. Pesan server tidak disalin.
+ */
+async function cobaMulaiLoginGoogle(env: Env, deps: DepsCekOnline, dasar: string): Promise<HasilCek> {
+  const nama = "Login Google di Supabase";
+  const res = await deps.fetch(`${dasar}/auth/v1/authorize?provider=google`, {
+    redirect: "manual",
+    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim() },
+  });
+  if (res.status >= 300 && res.status < 400) {
+    let tujuan: URL | undefined;
+    try {
+      tujuan = new URL(res.headers.get("location") ?? "");
+    } catch {
+      tujuan = undefined;
+    }
+    if (tujuan?.hostname !== "accounts.google.com") return peringatan(nama, "aktif, tetapi Supabase tidak mengarahkan ke halaman login Google");
+    const idEnv = env.GOOGLE_CLIENT_ID?.trim();
+    if (idEnv && tujuan.searchParams.get("client_id") !== idEnv)
+      return gagal(nama, "Client ID di Supabase berbeda dengan GOOGLE_CLIENT_ID: samakan di Supabase > Sign In / Providers > Google, simpan");
+    return ok(nama, "aktif, Client ID dan secret sudah diisi");
+  }
+  const g = GalatAuthSchema.safeParse(await res.json().catch(() => ({})));
+  const msg = g.success ? (g.data.msg ?? "") : "";
+  if (msg.includes("missing OAuth secret"))
+    return gagal(
+      nama,
+      "Client Secret belum diisi di Supabase: Sign In / Providers > Google, tempel nilai GOOGLE_CLIENT_SECRET di kolom Client Secret (for OAuth), simpan",
+    );
+  if (msg.includes("missing OAuth client ID"))
+    return gagal(nama, "Client ID belum diisi di Supabase: Sign In / Providers > Google, isi kolom Client IDs dengan GOOGLE_CLIENT_ID, simpan");
+  return gagal(nama, `Supabase menolak memulai login Google (HTTP ${res.status}): periksa isian provider Google di Supabase`);
 }
 
 const GalatTokenSchema = z.object({ error: z.string() });

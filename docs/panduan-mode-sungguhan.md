@@ -106,8 +106,14 @@ Bila hasilnya sudah sesuai, ganti mode ke **Review** atau **Otomatis** di menu *
 | `server database tidak terjangkau` | Pastikan `DATABASE_URL` disalin dari **Session pooler**, bukan Direct connection. |
 | `Secret key Supabase ... ditolak` | Salin ulang Secret key (`sb_secret_`), bukan Publishable key. |
 | `Login Google di Supabase: belum aktif` | Ulangi Bagian 2 langkah 1 dan pastikan sudah klik **Save**. |
+| `Login Google di Supabase: Client Secret belum diisi di Supabase` | Buka `.env`, salin nilai sesudah `GOOGLE_CLIENT_SECRET=`, tempel di kolom **Client Secret (for OAuth)** pada provider Google di Supabase, klik **Save**. |
+| `Login Google di Supabase: Client ID di Supabase berbeda` | Samakan kolom **Client IDs** di provider Google Supabase dengan `GOOGLE_CLIENT_ID` di `.env`, klik **Save**. |
 | `Client ID & secret Google: ditolak` | Salin ulang Client ID, dan buat secret baru dengan **Add secret** bila perlu. |
 | `OPENCODE_API_KEY ditolak` | Salin ulang API key OpenCode Go. |
+
+Saat login:
+
+- **`Unsupported provider: missing OAuth secret`** di browser: Client Secret belum tersimpan di Supabase. Lakukan langkah di baris `Client Secret belum diisi di Supabase` pada tabel di atas.
 
 Saat menghubungkan channel:
 
